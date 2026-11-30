@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>گزارش کار: دو مقالهٔ جدید و بهینه‌سازی سرعت</title>
+<style>
+:root{--ink:#181C25;--muted:#4F535D;--line:#E2E2E6;--card:#F5F5F7;--accent:#D97757;--ok:#2E7D4F;--warn:#9A5B12}
+*{box-sizing:border-box}
+body{margin:0;background:#E9E9EB;color:var(--ink);font-family:Vazirmatn,Tahoma,"Segoe UI",sans-serif;line-height:2;font-size:16px}
+main{max-width:880px;margin:24px auto;background:#fff;border-radius:28px;padding:48px clamp(20px,5vw,56px)}
+h1{font-size:30px;line-height:1.5;margin:6px 0 8px}
+h2{font-size:21px;margin:40px 0 10px;padding-top:24px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:22px 0 4px}
+p,li{color:var(--muted)}
+ul,ol{padding-inline-start:22px}
+.tag{display:inline-flex;gap:8px;align-items:center;font-size:13px;font-weight:600}
+.tag i{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.meta{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:14px;font-size:14px;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:22px 0}
+.kpi{background:var(--card);border-radius:18px;padding:14px 18px}
+.kpi b{display:block;font-size:24px;line-height:1.5}
+.kpi span{font-size:13px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:10px 0}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{background:var(--card)}
+td.en,code{direction:ltr;unicode-bidi:isolate}
+code{background:var(--card);border-radius:6px;padding:1px 6px;font-size:.9em}
+.up{color:var(--ok);font-weight:700}.mid{color:var(--warn);font-weight:700}
+a{color:var(--ink);font-weight:600}
+.note{background:var(--card);border-radius:16px;padding:14px 18px;color:var(--muted);font-size:15px}
+footer{margin-top:34px;font-size:13px;color:var(--muted)}
+@media print{body{background:#fff}main{margin:0;border-radius:0}}
+</style>
+</head>
+<body>
+<main>
+<span class="tag"><i></i>گزارش کار · کلاود ایران</span>
+<h1>دو مقالهٔ جدید بر پایهٔ دادهٔ جست‌وجو، و بهینه‌سازی سرعت در GTmetrix</h1>
+<div class="meta"><span>تاریخ: ۹ آذر ۱۴۰۵</span><span>سایت: <a href="https://claudeiran.com">claudeiran.com</a></span><span>وضعیت: منتشر و روی GitHub</span></div>
+
+<div class="kpis">
+<div class="kpi"><b>۲</b><span>مقالهٔ جدید (حدود ۲٬۸۰۰ تا ۲٬۹۰۰ کلمه)</span></div>
+<div class="kpi"><b class="up">۶۸٪ ← ۷۶٪</b><span>Performance در GTmetrix</span></div>
+<div class="kpi"><b class="up">۲۵۷ ← ۱۶۶ms</b><span>Total Blocking Time</span></div>
+<div class="kpi"><b>۹۶٪</b><span>Structure در GTmetrix</span></div>
+</div>
+
+<h2>۱. پژوهش کلیدواژه: داده‌ها از کجا آمد</h2>
+<table>
+<tr><th>منبع</th><th>وضعیت</th><th>یافتهٔ اصلی</th></tr>
+<tr><td>Google Search Console</td><td class="up">متصل</td><td>۴ روز داده (۲۵ تا ۲۸ نوامبر): ۶۳ نمایش، ۴ کلیک، جایگاه میانگین ۱۸٫۴. پرس‌وجوهای «api claude» (جایگاه ۸)، «احراز هویت claude» (۹)، «توکن کلاد» (۷۱) و «mcp فارسی» (۹۳)؛ صفحه‌های خدمات/اسکیل‌ها هم نمایش گرفته‌اند.</td></tr>
+<tr><td>Google Trends (ایران، ۹۰ روز)</td><td class="up">بررسی شد</td><td>«claude code» با فاصلهٔ زیاد بیشترین تقاضا را دارد (چند برابر «claude api»)؛ «ایجنت هوش مصنوعی» کم ولی رو به رشد.</td></tr>
+<tr><td>Google Autocomplete (ایران، فارسی)</td><td class="up">بررسی شد</td><td>«کلود کد چیست»، «claude code install»، «اسکیل کلاد چیست»، «اسکیل‌های کلود»، «کلاد یا کدکس» و…</td></tr>
+<tr><td>تحلیل نتایج جست‌وجوی فارسی</td><td class="up">بررسی شد</td><td>نتایج «Claude Code» بیشتر فروشندگان اکانت و ترجمه‌های ماشینی‌اند؛ هیچ‌کدام رابطه با API، مجوزها و کنترل تیمی را توضیح نمی‌دهند. برای Skills، قوی‌ترین رقیب حدود ۱٬۳۰۰ کلمه و بدون مثال است.</td></tr>
+<tr><td>Semrush</td><td class="mid">در دسترس نبود</td><td>نیاز به ساخت حساب دارد (تصمیم با مالک) و پایگاه دادهٔ ایران ندارد؛ برای بازار فارسی، Trends و Autocomplete جایگزین دقیق‌تری بودند.</td></tr>
+</table>
+<p>دادهٔ خام: <code>docs/seo/research-data-2026-11-30.md</code> · جدول امتیازدهی و بریف‌ها: <code>docs/seo/briefs-2026-11-30.md</code></p>
+
+<h2>۲. دو مقالهٔ منتشرشده</h2>
+<h3>Claude Code چیست؟ نصب، احراز هویت و کار تیمی با کلود کد</h3>
+<p><a href="https://claudeiran.com/blog/claude-code/">claudeiran.com/blog/claude-code/</a> — پرتقاضاترین موضوع در ایران. شامل: جدول Claude Code در برابر API و چت claude.ai، چرخهٔ کار عامل، نصب و روش‌های احراز هویت (برای پرس‌وجوی «احراز هویت claude» در Search Console)، نمونهٔ <code>CLAUDE.md</code> و <code>.claude/settings.json</code> با قوانین مجوز، حالت‌های مجوز، MCP و اسکیل‌ها، کنترل مصرف تیمی، استفاده در CI، و چک‌لیست ۱۰ موردی.</p>
+<h3>Claude Skills چیست؟ راهنمای اسکیل‌های کلود از SKILL.md تا کار تیمی</h3>
+<p><a href="https://claudeiran.com/blog/claude-skills/">claudeiran.com/blog/claude-skills/</a> — موضوع رو به رشد با پیوند مستقیم به بخش «خدمات و آموزش» سایت. شامل: ساختار <code>SKILL.md</code> با مثال واقعی از اسکیل‌های خود سایت، سه محیط اجرا (Claude.ai، Claude Code و API) و همگام‌سازی بینشان، مقایسهٔ Skills با MCP، tool use و CLAUDE.md، ساخت اولین اسکیل گام‌به‌گام، و چک‌لیست امنیت.</p>
+<h3>کنترل کیفیت</h3>
+<ul>
+<li>پژوهش، نگارش هر مقاله و ویرایش نهایی توسط عامل‌های جدا؛ سردبیر مستقل همهٔ ادعاها و دستورها را با مستندات رسمی امروز تطبیق داد و چند مورد را اصلاح کرد (حالت پیش‌فرض مجوز در نسخه‌های جدید Claude Code، همگام‌سازی یک‌طرفهٔ اسکیل‌ها، نسخهٔ ابزار اجرای کد).</li>
+<li>عنوان سئو، توضیحات متا، کلیدواژهٔ اصلی و املاهای دیگر (کلود کد / کلاد کد / کلاود کد) در جای درست؛ ۵ سؤال متداول با اسکیمای FAQ در هر مقاله.</li>
+<li>لینک داخلی: دو مقاله به هم و به مقاله‌های MCP، tool use، هزینه و مدل‌ها؛ ۴ مقالهٔ قدیمی هم به آن‌ها لینک دادند. نقشهٔ سایت ۲۵ نشانی دارد.</li>
+<li>بدون قیمت، آمار ساختگی یا موضوعات خرید و دسترسی؛ کلاود ایران حداکثر دو بار و فقط به‌عنوان پیش‌عرضه.</li>
+<li>آزمون مرورگر روی دسکتاپ و موبایل: لینک‌ها سالم، داده‌های ساختاری معتبر، بدون خطا و بدون اسکرول افقی.</li>
+</ul>
+
+<h2>۳. GTmetrix: تحلیل و رفع ایرادها</h2>
+<table>
+<tr><th>معیار (آزمون از سیاتل)</th><th>شروع امروز</th><th>آخرین آزمون</th></tr>
+<tr><td>Performance</td><td>۶۸٪</td><td class="up">۷۶٪</td></tr>
+<tr><td>Structure</td><td>۹۶٪</td><td>۹۶٪</td></tr>
+<tr><td>Largest Contentful Paint</td><td>۲٫۲ ثانیه</td><td>۲٫۲ ثانیه</td></tr>
+<tr><td>Total Blocking Time</td><td>۲۵۷ms</td><td class="up">۱۶۶ms</td></tr>
+<tr><td>Cumulative Layout Shift</td><td>۰٫۰۲</td><td>۰٫۰۲</td></tr>
+</table>
+<h3>ایرادهای پیداشده و رفع‌شده</h3>
+<ol>
+<li><b>محاسبهٔ اجباری چیدمان در شروع صفحه:</b> کد نوار ناوبری چسبان (که با تغییر «صفحهٔ خدمات» اضافه شده بود) در لحظهٔ بارگذاری اندازهٔ صفحه را می‌خواند و مرورگر را مجبور به محاسبهٔ کامل چیدمان می‌کرد. به بعد از اولین نمایش منتقل شد.</li>
+<li><b>CSS در یک درخواست جدا:</b> برای بازدیدکنندهٔ دور، هر درخواست یک رفت‌وبرگشت طولانی تا ایران است. CSS داخل خود HTML قرار گرفت و اولین نمایش فقط به خود صفحه نیاز دارد.</li>
+<li><b>انیمیشن‌های غیرسخت‌افزاری:</b> چشمک‌های وضعیت با <code>box-shadow</code> هر فریم روی رشتهٔ اصلی رنگ‌آمیزی می‌شدند؛ با نسخهٔ <code>transform/opacity</code> جایگزین شدند.</li>
+<li><b>ساخت نمودارها در لحظهٔ شروع:</b> دو نمودار نمونه (حدود ۲۰۰ ستون) حالا در زمان بیکاری مرورگر ساخته می‌شوند.</li>
+<li><b>تصویر اصلی بزرگ‌تر از نیاز:</b> نسخهٔ ۶۴۰ پیکسلی (۶۹ KB) برای دسکتاپ اضافه شد.</li>
+<li><b>رندر بخش‌های خارج از دید:</b> بخش «محصولات» هم تا نزدیک‌شدن به دید رندر نمی‌شود (چسبندگی آن آزمایش شد؛ بخش «روش کار» عمداً مستثنا ماند چون رفتارش تغییر می‌کرد).</li>
+</ol>
+
+<h2>۴. چرا هنوز A نیست، و تصمیم‌هایی که با شماست</h2>
+<p>برای گرید A باید Performance حدود ۹۰٪ شود؛ یعنی LCP نزدیک ۱٫۲ ثانیه و TBT زیر ۱۵۰ms. مانع اصلی دیگر کد سایت نیست: GTmetrix از <b>سیاتل آمریکا</b> آزمون می‌گیرد و سرور در <b>ایران</b> است؛ فقط برقراری اتصال (TCP و TLS) و رسیدن اولین بایت‌ها چند رفت‌وبرگشت طولانی می‌خواهد. در آزمون محلی با همین شرایط شبکه، صفحه بدون این فاصله سریع است (Lighthouse دسکتاپ ۱۰۰).</p>
+<table>
+<tr><th>گزینه</th><th>اثر بر نمرهٔ GTmetrix</th><th>ملاحظه</th></tr>
+<tr><td>۱. CDN جلوی سایت (مثلاً پراکسی Cloudflare روی همان دامنه، با کش صفحه‌ها)</td><td>بیشترین اثر؛ احتمالاً رسیدن به A</td><td>تغییر در حساب Cloudflare شماست؛ دسترسی کاربران داخل ایران به آی‌پی‌های Cloudflare گاهی ناپایدار است و باید قبلش سنجیده شود.</td></tr>
+<tr><td>۲. تنظیم TCP سرور (پنجرهٔ اولیهٔ بزرگ‌تر و BBR)</td><td>متوسط؛ کاهش رفت‌وبرگشت‌ها</td><td>تغییر سطح سیستم روی سرور مشترک ایران (سایت‌های دیگر هم روی آن هستند).</td></tr>
+<tr><td>۳. <code>font-display: optional</code> برای فونت‌ها</td><td>کاهش TBT و جابه‌جایی</td><td>در اولین بازدید از راه دور ممکن است متن با فونت جایگزین نمایش داده شود؛ اثر روی ظاهر.</td></tr>
+<tr><td>۴. حساب رایگان GTmetrix</td><td>آزمون بیشتر و انتخاب محل نزدیک‌تر (مثلاً فرانکفورت)</td><td>آزمون ناشناس امروز به سقف رسید؛ ساخت حساب با ایمیل و رمز شماست.</td></tr>
+</table>
+<div class="note">هیچ‌کدام از این چهار مورد بدون اجازهٔ شما انجام نشده است؛ هرکدام را تأیید کنید، اجرا و دوباره آزمون می‌کنم.</div>
+
+<h2>۵. پیشنهادهای سئو از داده‌های Search Console</h2>
+<ul>
+<li>تقویت مقالهٔ «توکن و هزینه» برای «توکن کلاد» (جایگاه ۷۱) به‌جای مقالهٔ تازه.</li>
+<li>افزودن بخش «احراز هویت» به مقالهٔ ستون Claude API (پرس‌وجو در جایگاه ۹).</li>
+<li>افزودن «راهنمای فارسی MCP» به مقالهٔ MCP برای «mcp فارسی».</li>
+<li>اصلاح برچسب زبانهٔ API در صفحهٔ خدمات که «SKILL.md به‌عنوان system prompt» را روش اصلی معرفی می‌کند؛ مقالهٔ Skills روش رسمی را توضیح داده است.</li>
+<li>مقاله‌های بعدی در صف: ساخت ایجنت با Claude Agent SDK، و ساخت چت‌بات پشتیبانی با Claude API.</li>
+</ul>
+
+<footer>کد و محتوا روی GitHub (commitهای 65d5191 و 6116bbd) و نسخهٔ زندهٔ 20261130-124236. هیچ دسترسی، رمز یا تنظیم حسابی تغییر داده نشد. کلاود ایران سرویسی مستقل و در مرحلهٔ پیش‌عرضه است و وابسته به Anthropic نیست.</footer>
+</main>
+</body>
+</html>
