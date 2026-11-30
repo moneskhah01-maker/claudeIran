@@ -34,7 +34,7 @@ export const sprite = (() => {
 export const ARROW = '<svg class="ico flip" aria-hidden="true"><use href="#i-arrow-ur"/></svg>';
 export const ico = id => `<svg class="ico" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 
-export function head({ title, description, canonical, type = 'website', robots = 'index, follow, max-image-preview:large', extra = '', script = '/src/blog.js' }) {
+export function head({ title, description, canonical, type = 'website', robots = 'index, follow, max-image-preview:large', extra = '', script = '/src/blog.js', image = '/og-image.png', imageAlt = '' }) {
   return `<!doctype html>
 <html lang="fa" dir="rtl">
 <head>
@@ -52,13 +52,14 @@ ${canonical ? `<link rel="canonical" href="${canonical}">\n<link rel="alternate"
 ${canonical ? `<meta property="og:url" content="${canonical}">` : ''}
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
-<meta property="og:image" content="${SITE}/og-image.png">
+<meta property="og:image" content="${SITE}${image}">${imageAlt ? `
+<meta property="og:image:alt" content="${esc(imageAlt)}">` : ''}
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">
-<meta name="twitter:image" content="${SITE}/og-image.png">
+<meta name="twitter:image" content="${SITE}${image}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">

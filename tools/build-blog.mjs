@@ -65,10 +65,16 @@ function splitFaq(md) {
 }
 const readMinutes = html => Math.max(3, Math.round(strip(html).split(/\s+/).length / 200));
 
+// covers come from tools/covers.mjs (public/img/blog/<slug>.webp + -800.webp, public/og/<slug>.jpg)
+const hasCover = slug => existsSync(path.join(ROOT, 'public', 'img', 'blog', `${slug}.webp`));
+const coverImg = (p, { sizes, eager = false, alt = '' } = {}) => hasCover(p.slug)
+  ? `<img src="/img/blog/${p.slug}-800.webp" srcset="/img/blog/${p.slug}-800.webp 800w, /img/blog/${p.slug}.webp 1600w" sizes="${sizes}" width="1600" height="900" alt="${esc(alt)}" decoding="async"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}>`
+  : '';
 function card(p, { big = false, headingLevel = 3, dup = false } = {}) {
   const h = `h${headingLevel}`;
   return `<article class="post-card${big ? ' is-big' : ''}" data-cluster="${esc(p.cluster)}"${dup ? ' data-dup hidden' : ''}>
   <a class="post-card-link" href="/blog/${p.slug}/">
+   ${hasCover(p.slug) ? `<span class="post-card-cover">${coverImg(p, { sizes: '(max-width:760px) 92vw, (max-width:1020px) 46vw, 380px' })}</span>` : ''}
    <span class="post-card-top"><span class="chip"><span class="dot" aria-hidden="true"></span>${esc(p.cluster)}</span><span class="post-card-go" aria-hidden="true"><svg class="ico flip"><use href="#i-arrow-ur"/></svg></span></span>
    <${h}>${tt(p.title)}</${h}>
    <p>${esc(p.excerpt || p.description)}</p>
@@ -84,7 +90,7 @@ function articlePage(p, posts) {
   const faqHtml = p.faq.length ? `<section class="post-faq" aria-labelledby="faq-h"><h2 id="faq-h"><a class="h-anchor" href="#faq-h" aria-hidden="true" tabindex="-1">#</a>سؤالات متداول</h2><div class="qa">${p.faq.map(f => `<details name="post-faq"><summary>${esc(f.q)}<span class="plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></summary><div class="qa-a">${fixHtml(marked.parseInline(f.a))}</div></details>`).join('')}</div></section>` : '';
   const toc = [...p.toc, ...(p.faq.length ? [{ id: 'faq-h', text: 'سؤالات متداول' }] : [])];
   const ld = { '@context': 'https://schema.org', '@graph': [
-    { '@type': 'BlogPosting', '@id': `${url}#article`, headline: p.title, description: p.description, inLanguage: 'fa-IR', datePublished: p.date, dateModified: p.updated, mainEntityOfPage: url, url, image: `${SITE}/og-image.png`, keywords: p.keywords.join(', '), articleSection: p.cluster, wordCount: p.words, timeRequired: `PT${p.minutes}M`,
+    { '@type': 'BlogPosting', '@id': `${url}#article`, headline: p.title, description: p.description, inLanguage: 'fa-IR', datePublished: p.date, dateModified: p.updated, mainEntityOfPage: url, url, image: existsSync(path.join(ROOT, 'public', 'og', `${p.slug}.jpg`)) ? `${SITE}/og/${p.slug}.jpg` : `${SITE}/og-image.png`, keywords: p.keywords.join(', '), articleSection: p.cluster, wordCount: p.words, timeRequired: `PT${p.minutes}M`,
       author: { '@type': 'Organization', name: `تیم تحریریهٔ ${BRAND}`, url: `${SITE}/` }, publisher: { '@id': `${SITE}/#org` }, isPartOf: { '@id': `${SITE}/blog/#blog` } },
     { '@type': 'Organization', '@id': `${SITE}/#org`, name: BRAND, url: `${SITE}/`, logo: { '@type': 'ImageObject', url: `${SITE}/icon-512.png` } },
     { '@type': 'BreadcrumbList', itemListElement: [
@@ -95,6 +101,7 @@ function articlePage(p, posts) {
   ] };
   return head({
     title: `${p.seoTitle || p.title} | ${BRAND}`, description: p.description, canonical: url, type: 'article',
+    ...(existsSync(path.join(ROOT, 'public', 'og', `${p.slug}.jpg`)) ? { image: `/og/${p.slug}.jpg`, imageAlt: p.title } : {}),
     extra: `<meta property="article:published_time" content="${p.date}">\n<meta property="article:modified_time" content="${p.updated}">\n<meta property="article:section" content="${esc(p.cluster)}">\n${jsonLd(ld)}\n`,
   }) + `\n<body class="is-post">\n<div class="read-progress" aria-hidden="true"><i></i></div>\n${topbar()}
   <div class="post-head">
@@ -113,6 +120,7 @@ function articlePage(p, posts) {
    <div class="aside-cta"><span class="eyebrow"><span class="dot" aria-hidden="true"></span>پیش‌عرضه</span><b>کلید جدا، بودجهٔ روشن، تسویه تا سطح توکن.</b><a class="btn btn-dark" href="/#early-access" data-ea>درخواست دسترسی ${ARROW}</a></div>
   </aside>
   <article class="prose" id="article">
+${hasCover(p.slug) ? `   <figure class="post-cover">${coverImg(p, { sizes: '(max-width:1020px) 94vw, 740px', eager: true, alt: `کاور مقالهٔ ${p.title}` })}</figure>` : ''}
 ${p.html}
 ${faqHtml}
    <p class="post-disclaimer">کلاود ایران سرویسی مستقل و در مرحلهٔ پیش‌عرضه است و وابسته به Anthropic نیست. Claude و Anthropic علائم تجاری Anthropic هستند. برای مشخصات به‌روز مدل‌ها و قیمت‌ها همیشه مستندات رسمی را ببینید.</p>
@@ -130,7 +138,7 @@ ${footer()}`;
 
 function indexPage(posts) {
   const url = `${SITE}/blog/`;
-  const featured = posts.find(p => p.featured) || posts[0];
+  const featured = posts[0]; // newest article (posts are sorted newest first)
   const rest = posts.filter(p => p !== featured);
   const clusters = CLUSTER_ORDER.filter(c => posts.some(p => p.cluster === c)).concat([...new Set(posts.map(p => p.cluster))].filter(c => !CLUSTER_ORDER.includes(c)));
   const ld = { '@context': 'https://schema.org', '@graph': [
@@ -157,9 +165,9 @@ function indexPage(posts) {
 <main id="main">
  <section class="wrap blog-featured" aria-label="مقالهٔ ستون">
   <a class="feature" href="/blog/${featured.slug}/">
-   <span class="feature-art" aria-hidden="true"><img src="/img/capital-persepolis-800.webp" srcset="/img/capital-persepolis-480.webp 480w, /img/capital-persepolis-640.webp 640w, /img/capital-persepolis-800.webp 800w, /img/capital-persepolis-1100.webp 1100w" sizes="(max-width:1020px) 70vw, 440px" width="1300" height="1602" alt="" fetchpriority="high" decoding="async"></span>
+   <span class="feature-art${hasCover(featured.slug) ? ' has-cover' : ''}" aria-hidden="true">${hasCover(featured.slug) ? coverImg(featured, { sizes: '(max-width:1020px) 92vw, 560px', eager: true }) : '<img src="/img/capital-persepolis-800.webp" width="1300" height="1602" alt="">'}</span>
    <span class="feature-copy">
-    <span class="chip chip-dark"><span class="dot" aria-hidden="true"></span>نقطهٔ شروع · ${esc(featured.cluster)}</span>
+    <span class="chip chip-dark"><span class="dot" aria-hidden="true"></span>تازه‌ترین مقاله · ${esc(featured.cluster)}</span>
     <h2>${tt(featured.title)}</h2>
     <p>${esc(featured.excerpt || featured.description)}</p>
     <span class="post-card-meta"><span><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg>${faNum(featured.minutes)} دقیقه مطالعه</span><time datetime="${featured.updated}">${jalali(featured.updated)}</time></span>
@@ -205,7 +213,7 @@ ${footer()}`;
 }
 
 function latestSection(posts) {
-  const pick = [posts.find(p => p.featured) || posts[0], ...posts.filter(p => !p.featured)].slice(0, 3);
+  const pick = posts.slice(0, 3); // newest three
   return `<section class="sec blog-latest" id="blog" aria-labelledby="blog-h">
   <div class="wrap">
    <div class="related-head">
@@ -231,7 +239,7 @@ const posts = files.map(f => {
   const { html, toc } = renderBody(body);
   const words = strip(html).split(/\s+/).length;
   return { ...p, html, toc, faq, words, minutes: readMinutes(html) };
-}).sort((a, b) => (b.featured - a.featured) || b.date.localeCompare(a.date) || CLUSTER_ORDER.indexOf(a.cluster) - CLUSTER_ORDER.indexOf(b.cluster));
+}).sort((a, b) => b.date.localeCompare(a.date) || b.updated.localeCompare(a.updated) || (b.featured - a.featured) || CLUSTER_ORDER.indexOf(a.cluster) - CLUSTER_ORDER.indexOf(b.cluster));
 
 const slugs = new Set(posts.map(p => p.slug));
 if (slugs.size !== posts.length) throw new Error('duplicate slug');

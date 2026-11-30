@@ -9,7 +9,8 @@
     "build": "npm run pages && vite build",
     "serve": "node server.mjs",
     "pages": "node tools/build-blog.mjs && node tools/build-services.mjs",
-    "services": "node tools/build-services.mjs"
+    "services": "node tools/build-services.mjs",
+    "covers": "node tools/covers.mjs"
   },
   "devDependencies": {
     "@iconify-json/solar": "^1.2.17",
