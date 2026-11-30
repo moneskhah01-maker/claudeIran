@@ -86,5 +86,22 @@ export default defineConfig({
       this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${u.loc}</loc><lastmod>${u.lastmod}</lastmod><changefreq>${u.freq}</changefreq><priority>${u.pr}</priority></url>`).join('\n')}\n</urlset>\n` });
       if (existsSync(path.join(BLOG, 'feed.xml'))) this.emitFile({ type: 'asset', fileName: 'blog/feed.xml', source: readFileSync(path.join(BLOG, 'feed.xml'), 'utf8') });
     },
+  }, {
+    // Performance: inline the stylesheet into every HTML page. The server is in Iran, so each extra
+    // request costs a long round trip for distant visitors; with the CSS in the HTML the first paint
+    // needs only the document itself. (≈22 KB gzipped, compressed together with the page.)
+    name: 'inline-css',
+    enforce: 'post',
+    generateBundle(_, bundle) {
+      for (const file of Object.values(bundle)) {
+        if (file.type !== 'asset' || !file.fileName.endsWith('.html')) continue;
+        let html = String(file.source);
+        html = html.replace(/<link rel="stylesheet"(?: crossorigin)? href="\/(assets\/[^"]+\.css)">/g, (tag, name) => {
+          const css = bundle[name];
+          return css && css.type === 'asset' ? `<style>${String(css.source).replace(/<\/style/gi, '<\\/style')}</style>` : tag;
+        });
+        file.source = html;
+      }
+    },
   }],
 });

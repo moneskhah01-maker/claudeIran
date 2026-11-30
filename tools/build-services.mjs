@@ -151,7 +151,7 @@ message = client.messages.create(
 print(message.content[0].text)</code></pre>`],
   ];
   return `<section class="dev dark svc-install" id="install" aria-labelledby="inst-h">
-  <img class="statue" src="/img/capital-persepolis-800.webp" srcset="/img/capital-persepolis-480.webp 480w, /img/capital-persepolis-800.webp 800w, /img/capital-persepolis-1100.webp 1100w" sizes="(max-width:760px) 120vw, 60vw" width="1300" height="1602" alt="" aria-hidden="true" loading="lazy" decoding="async">
+  <img class="statue" src="/img/capital-persepolis-800.webp" srcset="/img/capital-persepolis-480.webp 480w, /img/capital-persepolis-640.webp 640w, /img/capital-persepolis-800.webp 800w, /img/capital-persepolis-1100.webp 1100w" sizes="(max-width:760px) 120vw, 60vw" width="1300" height="1602" alt="" aria-hidden="true" loading="lazy" decoding="async">
   <div class="wrap">
    <div class="dev-grid">
     <div>

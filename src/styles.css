@@ -1039,3 +1039,14 @@ html{scroll-padding-top:96px}
  .nav-float .nav{padding:6px 6px 6px 14px;border-radius:18px}
 }
 
+
+/* Performance: status pulses run on the compositor (transform/opacity of a pseudo-element)
+   instead of animating box-shadow, which repainted on the main thread every frame. */
+.keys-card .st:not(.off) i,.device .ktable .st:not(.off):not(.bad) i{animation:none;position:relative}
+.keys-card .st:not(.off) i::after,.device .ktable .st:not(.off):not(.bad) i::after{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(217,119,87,.55);animation:beacon-c 2.6s var(--ease) infinite;will-change:transform,opacity;pointer-events:none}
+@keyframes beacon-c{0%{transform:scale(1);opacity:.7}70%,100%{transform:scale(3);opacity:0}}
+.f-status .dot{animation:none;position:relative}
+.f-status .dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(217,119,87,.4);animation:beacon-c 2.4s var(--ease) infinite;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.keys-card .st i::after,.device .ktable .st i::after,.f-status .dot::after{animation:none;display:none}}
+/* off-screen sections with sticky children: paint/layout skipped until near the viewport (sticking verified) */
+#products{content-visibility:auto;contain-intrinsic-size:auto 1400px}

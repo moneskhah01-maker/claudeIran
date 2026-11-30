@@ -13,7 +13,7 @@ const IMG = path.join(ROOT, 'public', 'img');
 const kb = f => Math.round(statSync(f).size / 1024) + ' KB';
 
 const IMAGES = {
-  'capital-persepolis': [480, 800, 1100], // hero statue (≤540px wide, 2× on retina), blog feature, dev section
+  'capital-persepolis': [480, 640, 800, 1100], // hero statue (≤540px wide, 2× on retina), blog feature, dev section
   'relief-guard': [300, 400, 600],             // access section (≤340px) + footer (150px)
   'relief-servants': [600],               // alerts section (≤330px), dialog side, blog CTA
 };

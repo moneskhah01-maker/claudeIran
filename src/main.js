@@ -35,7 +35,8 @@ initStickyNav();
   document.getElementById('requestCount').textContent=d.total;document.getElementById('budgetValue').textContent=d.used+'%';
   document.getElementById('budgetBar').style.width=d.used+'%';document.getElementById('periodNote').textContent=d.label;
   ub.setAttribute('aria-label','نمودار نمایشی تعداد درخواست‌ها؛ '+(k==='7'?'۷':'۳۰')+' روز اخیر');}
- setPeriod('7');
+ /* build the 96-bar usage chart when the browser is idle, not inside the start-up task */
+ (window.requestIdleCallback||function(f){return setTimeout(f,1)})(function(){setPeriod('7')},{timeout:1200});
  document.querySelectorAll('[data-period]').forEach(function(btn){btn.addEventListener('click',function(){
   document.querySelectorAll('[data-period]').forEach(function(b){b.setAttribute('aria-pressed',String(b===btn))});setPeriod(btn.dataset.period);ub.classList.add('in');});});
 
@@ -182,9 +183,9 @@ initStickyNav();
     tip.style.setProperty('--x', ((d + .5) / chart.D * 100).toFixed(2) + '%'); tip.classList.add('on');
     readout(d, true);
   }
-  bars.addEventListener('pointermove', e => hover(dayAt(e.clientX)));
-  bars.addEventListener('pointerleave', () => hover(-1));
-  bars.addEventListener('click', e => { const d = dayAt(e.clientX); sel = sel === d ? null : d; drawChart(false); });
+  bars.addEventListener('pointermove', e => { if (chart) hover(dayAt(e.clientX)); });
+  bars.addEventListener('pointerleave', () => { if (chart) hover(-1); });
+  bars.addEventListener('click', e => { if (!chart) return; const d = dayAt(e.clientX); sel = sel === d ? null : d; drawChart(false); });
 
   // tabs with a sliding thumb
   function thumb(instant) {
@@ -226,7 +227,8 @@ initStickyNav();
   [['g-used', 'used'], ['g-res', 'res'], ['g-free', 'free']].forEach(([c, k]) => { const p = g.querySelector('.' + c); p.addEventListener('pointerenter', () => gOn(k)); p.addEventListener('pointerleave', gOff); });
 
   // first paint of the chart, then count-up when the device scrolls into view
-  drawChart(false);
+  // 110 bars: built in idle time after the first paint, then they grow in
+  (window.requestIdleCallback || (f => setTimeout(f, 1)))(() => drawChart(false), { timeout: 1000 });
   if (!STATIC && !reduce && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); countUp(dev.querySelectorAll('[data-count],#dTiles b.num,.mini .big.num')); } }, { threshold: .3 });
     io.observe(dev);

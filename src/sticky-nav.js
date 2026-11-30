@@ -48,5 +48,6 @@ export function initStickyNav() {
   };
   addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
   addEventListener('resize', update);
-  update();
+  // first check after the first frame: reading layout during start-up forces a full-page layout inside the script task
+  requestAnimationFrame(() => requestAnimationFrame(update));
 }

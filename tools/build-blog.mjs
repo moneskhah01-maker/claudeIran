@@ -157,7 +157,7 @@ function indexPage(posts) {
 <main id="main">
  <section class="wrap blog-featured" aria-label="مقالهٔ ستون">
   <a class="feature" href="/blog/${featured.slug}/">
-   <span class="feature-art" aria-hidden="true"><img src="/img/capital-persepolis-800.webp" srcset="/img/capital-persepolis-480.webp 480w, /img/capital-persepolis-800.webp 800w, /img/capital-persepolis-1100.webp 1100w" sizes="(max-width:1020px) 70vw, 440px" width="1300" height="1602" alt="" fetchpriority="high" decoding="async"></span>
+   <span class="feature-art" aria-hidden="true"><img src="/img/capital-persepolis-800.webp" srcset="/img/capital-persepolis-480.webp 480w, /img/capital-persepolis-640.webp 640w, /img/capital-persepolis-800.webp 800w, /img/capital-persepolis-1100.webp 1100w" sizes="(max-width:1020px) 70vw, 440px" width="1300" height="1602" alt="" fetchpriority="high" decoding="async"></span>
    <span class="feature-copy">
     <span class="chip chip-dark"><span class="dot" aria-hidden="true"></span>نقطهٔ شروع · ${esc(featured.cluster)}</span>
     <h2>${tt(featured.title)}</h2>
