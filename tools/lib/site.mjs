@@ -106,7 +106,7 @@ export function footer() {
     <small>پروژه بسازید، کلید آزمایشی بگیرید و هزینهٔ هر درخواست را تا سطح توکن دنبال کنید؛ همه با دادهٔ نمونه.</small>
    </a>
   </div>
-  <div class="f-bottom"><span>© ۲۰۲۶ کلاود ایران. همهٔ حقوق محفوظ است.</span><span class="f-legal">Claude و Anthropic علائم تجاری Anthropic هستند. کلاود ایران وابسته به Anthropic نیست.</span><a class="to-top" href="#top" aria-label="بازگشت به بالای صفحه"><svg class="ico" aria-hidden="true"><use href="#i-up"/></svg></a></div>
+  <div class="f-bottom"><span>© ۲۰۲۶ کلاود ایران. همهٔ حقوق محفوظ است. · طراحی: <a class="f-credit" href="https://arc360.agency/" lang="en" dir="ltr">arc360</a></span><span class="f-legal">Claude و Anthropic علائم تجاری Anthropic هستند. کلاود ایران وابسته به Anthropic نیست.</span><a class="to-top" href="#top" aria-label="بازگشت به بالای صفحه"><svg class="ico" aria-hidden="true"><use href="#i-up"/></svg></a></div>
  </div>
 </footer>
 <div class="sticky-cta" id="stickyCta"><a class="btn btn-dark" href="/#early-access" data-ea tabindex="-1">درخواست دسترسی زودهنگام ${ARROW}</a></div>

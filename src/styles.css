@@ -771,6 +771,8 @@ a.tag-demo:hover{background:#fff;border-color:var(--primary)}
 .f-spark{width:100%;height:44px;margin-top:8px}
 .f-bottom{align-items:center}
 .f-legal{margin-inline-start:auto}
+.f-credit{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.f-credit:hover{color:#fff}
 .to-top{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;background:rgba(255,255,255,.07);border:1px solid var(--dark-line);color:var(--white);transition:background .25s,color .25s,transform .45s var(--spring)}
 .to-top .ico{width:18px;height:18px}
 .to-top:hover{background:var(--primary);color:var(--ink);transform:translateY(-3px)}
