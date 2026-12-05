@@ -20,8 +20,9 @@ Read before writing anything:
 
 ## Cadence (decided 2026-12-05)
 
-**Saturday, Monday, Wednesday at 09:30 Asia/Tehran**, one article per run, max 3 per rolling 7 days,
-max 1 per 24 h. Why: Saturday opens the Iranian work week and Monday/Wednesday space the posts two
+**Saturday, Monday, Wednesday at 09:30 Asia/Tehran**, one article per scheduled run, max 3 scheduled
+posts per rolling 7 days, max 1 scheduled post per 24 h. Extra posts the owner asks for directly (as on
+2026-12-05) are outside these limits and do not cancel the next scheduled run. Why: Saturday opens the Iranian work week and Monday/Wednesday space the posts two
 days apart, so each gets crawled and shared before the next; they also avoid arc360's post days
 (Sun/Tue/Thu) so the two engines never run at the same time on this PC. 09:30 puts the post live as
 the developer audience starts the work day, and leaves the day for Google to crawl it. No runs on
