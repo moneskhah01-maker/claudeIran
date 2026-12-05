@@ -65,6 +65,13 @@ const M = {
   'claude-desktop': { word: ['Claude', 'Desktop'], html: `
     <div class="app"><div class="tb"><i></i><i></i><i></i><span class="mono dim">Claude · Connectors</span></div><div class="body"><div class="side"><i class="on"></i><i></i><i></i><i class="s"></i></div>
       <div class="main">${[['filesystem', 1], ['github', 0]].map(([n, on]) => `<div class="cx"><span class="mono">${n}</span><span class="sw${on ? ' on' : ''}"><i></i></span></div>`).join('')}<span class="mono ext">extension.mcpb</span></div></div></div>` },
+  'claude-api-python-chatbot': { word: ['Python', 'Chatbot'], html: `
+    <div class="term"><div class="bar3"><i></i><i></i><i></i></div>
+      <span class="mono"><b class="pr">$</b> python bot.py</span><span class="mono dim">you&gt; When will my order arrive?</span><span class="mono ok2">bot&gt; Your order ships tomorrow and…</span><span class="mono dim">[tokens in=412 out=58]</span></div>` },
+  'claude-context-window': { word: ['Context', 'window'], html: `
+    <div class="cap"><span class="mono">context</span><span class="bar">${[['#181C25', 0, 12], ['#4F535D', 12, 36], ['#8A8D95', 48, 30], ['#D97757', 78, 10]].map(([c, l, w]) => `<i style="left:${l}%;width:${w}%;background:${c};border-radius:0"></i>`).join('')}<em style="left:92%"></em></span></div>
+    <div class="tokens">${[['system'], ['history'], ['document'], ['output', 1]].map(([t, h]) => `<span class="${h ? 'hi' : ''}">${esc(t)}</span>`).join('')}</div>
+    <div class="meter"><div><small>input</small><b>880k</b></div><div><small>output</small><b class="acc">64k</b></div><div><small>limit</small><b>1M</b></div></div>` },
 };
 const CLUSTER_FALLBACK = { 'مبانی': 'claude-api', 'هزینه و توکن': 'claude-tokens-pricing', 'مدل‌ها': 'claude-models-haiku-sonnet-opus', 'مقایسه': 'claude-vs-chatgpt', 'توسعه': 'claude-tool-use', 'امنیت': 'api-key-security' };
 
