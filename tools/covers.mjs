@@ -62,6 +62,9 @@ const M = {
       <span class="mono"><b class="pr">$</b> claude</span><span class="mono dim">› add input validation to checkout</span><span class="mono ok2"><svg class="ck" viewBox="0 0 24 24"><path d="m5 12.5 4.2 4.2L19 7"/></svg>Edited src/checkout.ts</span><span class="mono ok2"><svg class="ck" viewBox="0 0 24 24"><path d="m5 12.5 4.2 4.2L19 7"/></svg>Ran npm test — 42 passed</span></div>` },
   'claude-skills': { word: ['', 'Skills'], html: `
     <div class="files"><div class="file b2"></div><div class="file b1"></div><div class="file top"><span class="mono fn">SKILL.md</span><span class="mono"><em>name</em>: release-notes</span><span class="mono"><em>description</em>: Use when…</span><span class="txt"></span><span class="txt s"></span></div></div>` },
+  'claude-desktop': { word: ['Claude', 'Desktop'], html: `
+    <div class="app"><div class="tb"><i></i><i></i><i></i><span class="mono dim">Claude · Connectors</span></div><div class="body"><div class="side"><i class="on"></i><i></i><i></i><i class="s"></i></div>
+      <div class="main">${[['filesystem', 1], ['github', 0]].map(([n, on]) => `<div class="cx"><span class="mono">${n}</span><span class="sw${on ? ' on' : ''}"><i></i></span></div>`).join('')}<span class="mono ext">extension.mcpb</span></div></div></div>` },
 };
 const CLUSTER_FALLBACK = { 'مبانی': 'claude-api', 'هزینه و توکن': 'claude-tokens-pricing', 'مدل‌ها': 'claude-models-haiku-sonnet-opus', 'مقایسه': 'claude-vs-chatgpt', 'توسعه': 'claude-tool-use', 'امنیت': 'api-key-security' };
 
@@ -113,6 +116,9 @@ body{background:#E9E9EB;font-family:Manrope,Vazirmatn,sans-serif;color:#181C25}
 .ret .ok{background:#D97757;color:#181C25}
 .files{position:relative;height:calc(var(--u)*270px);margin:10px 30px 0 0}.file{position:absolute;inset:0;border-radius:22px;background:#F5F5F7;border:1.5px solid #E2E2E6}.file.b2{transform:translate(24px,-20px) rotate(3deg);opacity:.5}.file.b1{transform:translate(18px,-14px) rotate(1.5deg);opacity:.8}
 .file.top{background:#fff;padding:28px 30px;display:grid;align-content:space-between;gap:12px;box-shadow:0 30px 60px -30px rgba(24,28,37,.3)}.fn{font-weight:700;color:#181C25;border-bottom:1.5px solid #E2E2E6;padding-bottom:12px}.file .txt{width:80%}.file .txt.s{width:55%}
+.app{background:#fff;border:1.5px solid #E2E2E6;border-radius:24px;overflow:hidden}.tb{display:flex;gap:8px;align-items:center;background:#F5F5F7;padding:10px 20px;border-bottom:1.5px solid #E2E2E6}.tb i{width:12px;height:12px;border-radius:50%;background:#D5D5DA}.tb i:first-child{background:#D97757}.tb span{margin-left:14px}
+.app .body{display:grid;grid-template-columns:92px 1fr}.side{background:#181C25;padding:22px 18px;display:grid;gap:14px;align-content:start}.side i{height:12px;border-radius:7px;background:#2B303B}.side i.on{background:#D97757}.side i.s{width:60%}
+.main{padding:18px 24px;display:grid;gap:10px}.cx{display:flex;justify-content:space-between;align-items:center;background:#F5F5F7;border-radius:14px;padding:10px 16px}.sw{width:52px;height:28px;border-radius:99px;background:#D5D5DA;position:relative}.sw i{position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:#fff}.sw.on{background:#D97757}.sw.on i{left:28px}.ext{justify-self:start;border:1.5px dashed #D97757;color:#C15F3C;border-radius:10px;padding:6px 14px}
 /* og layout */
 .og .panel{width:calc(var(--u)*700px)}
 .og .word{display:none}
