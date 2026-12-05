@@ -1,17 +1,17 @@
 # ClaudeIran blog backlog (ranked candidates)
 
 Maintained by the `claudeiran-blog` skill. Re-score every run; evidence older than 30 days must be
-re-checked before use. Score = demand + fit + (6 − difficulty) + freshness (references/research.md).
-Excluded intents (keyword-strategy.md) never enter this list.
+re-checked before use. Score = 2×BV + demand + (6 − difficulty) + freshness (references/research.md §7–9).
+BV = business value of the searcher's intent (5 = building/budgeting with the API … 1 = download/navigational);
+BV < 3 never enters this list. Excluded intents (keyword-strategy.md) never enter this list.
 
-| # | topic | primary keyword | score | evidence (date) |
-|---|---|---|---|---|
-| 1 | AI agents with Claude: what an agent is and how to build one with the API (tool loop, MCP, Agent SDK) | ایجنت هوش مصنوعی چیست | 11 | Autocomplete gl=ir: «ایجنت هوش مصنوعی چیست», «ایجنت هوش مصنوعی n8n» (2026-12-05); Trends IR rising since mid-Aban (2026-11-30); no Persian page on building agents with Claude (SERP 2026-11-30). Angle: developer how-to, link tool-use + MCP; avoid cannibalizing claude-tool-use's agent H2 |
-| 2 | Claude and Persian: how Claude handles Persian text, tokens for Persian, prompting in Persian | Claude فارسی | 11 | Autocomplete: «claude ai فارسی» (2026-12-05); GSC 2026-11-30: «کلود هوش مصنوعی», «توکن کلاد». Must stay technical (no consumer "is it free" angle) |
-| 3 | Context window: what it is, limits, long documents, caching | پنجرهٔ زمینه (context window) چیست | 12 | keyword-strategy cluster I: only English results (2026-11-23); evergreen; re-check SERP |
-| 4 | Build a chatbot with Python and the Claude API | ساخت چت بات با پایتون | 10 | Autocomplete: «ساخت چت بات با پایتون», «ساخت چت بات تلگرام» (2026-11-30); courses rank, no API tutorial with Claude |
-| 5 | Streaming responses (SSE) with the Claude API | استریم پاسخ Claude API | 8 | cluster I, no Persian page (2026-11-23) |
-| 6 | API errors 429/529 and retries | خطای 429 در API | 8 | cluster I, practical long-tail (2026-11-23) |
+**Week of 2026-12-05:** Sat = claude-desktop (BV 3, the week's one reach post) → Monday and Wednesday must be BV ≥ 4.
 
-
-Re-scored 2026-12-05: Claude Desktop published (READY_NOT_DEPLOYED, /blog/claude-desktop/). «ایجنت هوش مصنوعی» lowest of 4 terms in Trends IR 3-month (2026-12-05) but Autocomplete still shows «آموزش ساخت / با پایتون / n8n» → 11. Context window: 240 gl=ir suggestions for «context window» (2026-12-05) → 12, next pick unless news intervenes.
+| # | topic | primary keyword (real query) | BV | score | evidence (date) |
+|---|---|---|---|---|---|
+| 1 | Build a chatbot with Python and the Claude API (Messages API, history, streaming, Telegram variant) | ساخت چت بات با پایتون | 5 | 17 | Autocomplete gl=ir: «ساخت چت بات با پایتون», «ساخت چت بات تلگرام», «ساخت چت بات هوش مصنوعی» (2026-11-30); courses rank, no Persian Claude API tutorial. Re-check SERP and suggestions |
+| 2 | Context window: what it is, limits, long documents, caching, cost | context window چیست | 4 | 16 | 240 gl=ir suggestions for «context window» (2026-12-05); only English results (2026-11-23). Links: tokens-pricing, cost-control |
+| 3 | API errors 429/529, rate limits and retries | خطای 429 | 5 | 16 | cluster I, practical long-tail (2026-11-23); verify Autocomplete before choosing |
+| 4 | Claude and Persian text: tokens, quality and prompting in Persian via the API | Claude فارسی | 4 | 15 | Autocomplete: «claude ai فارسی» (2026-12-05); GSC: «توکن کلاد», «کلود هوش مصنوعی» (2026-11-30). Developer angle only |
+| 5 | Build an AI agent with Python and the Claude API (tool loop, MCP, Agent SDK) | ساخت ایجنت هوش مصنوعی با پایتون | 4 | 13 | Autocomplete: «ایجنت هوش مصنوعی چیست/آموزش ساخت/با پایتون/n8n» (2026-12-05); Trends IR low but rising; «چیست» SERP is crowded (Zoomit, Digiato) so target the how-to |
+| 6 | Streaming responses (SSE) with the Claude API | استریم پاسخ Claude API | 5 | 16 | cluster I, no Persian page (2026-11-23); demand unproven: needs an Autocomplete/GSC signal first |

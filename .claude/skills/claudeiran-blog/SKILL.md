@@ -38,13 +38,17 @@ it logs `SKIPPED late` and the next slot takes over. Never publish two posts to 
 1. **Research** (references/research.md): Search Console (last 28 days), Autocomplete (`node
    tools/blog/suggest.mjs --expand …`), Google Trends Iran, Claude news since the last run, and a
    SERP check of the top 3 candidates. Write the evidence to `docs/seo/blog-engine/research/<date>.md`.
-2. **Choose** the highest-scoring candidate that passes every rule. Trending Claude news (new model,
+2. **Choose** for targeted traffic, not raw volume: rate each candidate's business value (BV, who is
+   searching: API builders 5 … download/navigational 1; research.md §7), drop BV < 3, keep the weekly
+   mix (≥ 2 of 3 posts with BV ≥ 4), pick a high-yield real-query primary keyword (§8), then take the
+   highest `2×BV + demand + (6 − difficulty) + freshness`. Trending Claude news (new model,
    feature, product) that fits the hub gets +2 freshness. If the top pick fails a gate, take the next;
    after three failures stop with `BLOCKED` and the reasons. Never pick an excluded intent, a topic an
    existing post already targets (cannibalization), or a claim you cannot source from official docs.
 3. **Brief** (in the research file): primary keyword, 4–7 secondaries from real suggestions, search
    intent, reader, the gap competitors leave, H2 outline (5–9), the hook idea, 3+ internal links,
-   official sources to cite, cluster, slug.
+   official sources to cite, cluster, slug, BV and the intent class of each keyword, and the
+   conversion link (which product page, where in the article, why it helps that reader).
 4. **Write** `content/blog/<slug>.md` exactly in the house format: Persian, technical, calm, precise,
    1,800–3,000 words, real code where it helps, an independence + "آخرین بازبینی" note with today's
    Jalali date and official links, FAQ (3–5) at the end. Hook rules in references/seo-and-hooks.md.
@@ -81,5 +85,5 @@ it logs `SKIPPED late` and the next slot takes over. Never publish two posts to 
 ## Report (end of every run, also the last line of log.md)
 
 `PUBLISHED <slug> — <url>` · or `READY_NOT_DEPLOYED <slug>` (committed and pushed, server
-unreachable) · or `BLOCKED <reason>` · or `SKIPPED <reason>`; plus: primary keyword, why this topic
+unreachable) · or `BLOCKED <reason>` · or `SKIPPED <reason>`; plus: primary keyword, BV, why this topic
 (the evidence in one line), gates result, word count, links added, and anything the owner must do.

@@ -53,17 +53,58 @@ depth and what they miss (no code, outdated models, sales pages, machine transla
 fill honestly is the article's angle. WebSearch is a US index: its results only approximate Google
 Iran — say so in the research file.
 
-## 7. Scoring (1–5 each, all estimates)
+## 7. Targeted traffic first: business value (owner rule, 2026-12-05)
 
-`priority = demand + fit + (6 − difficulty) + freshness`
+Traffic only counts if the searcher could become a ClaudeIran user: a developer, product team or
+business that builds with the Claude API (keys, cost, integration, models, team control). Volume from
+people who just want to download or chat with Claude does not convert and does not justify a post.
+Rate every candidate's **business value (BV, 1–5)** from the searcher's intent:
+
+| BV | searcher | examples |
+|---|---|---|
+| 5 | building or budgeting with the API now | هزینهٔ API، توکن، کلید API، اتصال Claude API به پایتون/Node، خطای 429، مهاجرت از OpenAI، API برای تیم |
+| 4 | developer evaluating or integrating Claude | tool use، MCP، استریم، خروجی JSON، RAG با Claude، ساخت چت‌بات با Claude API، انتخاب مدل برای پروژه |
+| 3 | developer using Claude tools, one step from the API | Claude Code، Skills، Claude Desktop + MCP، ایجنت، پرامپت‌نویسی فنی |
+| 2 | general / consumer curiosity | کلود چیست، مقایسهٔ چت‌بات‌ها برای کاربر عادی |
+| 1 | navigational or download | claude download، کلود وب، ورود به Claude |
+
+**Gate: BV ≥ 3.** **Weekly mix:** of the 3 posts in a week, at least 2 must have BV ≥ 4; at most one BV 3
+"reach" post (a trend topic that brings developers into the hub). Check log.md for this week's mix.
+Within a BV-3 topic, aim the angle at the API/team use (e.g. "Claude Desktop + MCP for teams", not
+"download Claude Desktop"), and choose the primary keyword with the strongest work intent among real
+suggestions; navigational variants (download, وب, ورود) never become the primary keyword.
+
+## 8. High-yield keyword choice
+
+A high-yield primary keyword is a **real query** (seen in GSC, Autocomplete or Trends this run) that
+combines (a) BV ≥ 3, (b) demonstrable demand, and (c) a SERP a new domain can win (Persian results thin,
+outdated, sales pages or English-only). Prefer, in order:
+1. GSC striking distance: queries at position 8–30 with impressions → a dedicated post can lift them fast;
+2. head term + work modifier with Autocomplete proof: «… با پایتون»، «… مثال»، «آموزش …»، «هزینهٔ …»،
+   «تفاوت … و …»، «… برای برنامه‌نویسی»، «خطای …»;
+3. trending Claude news phrased as developers search it (+freshness).
+Build a keyword cluster per post: 1 primary + 4–7 secondaries + 3–5 question forms (they become H2s
+and FAQ). Record in the research file the intent class of each keyword and why the primary has the
+best demand × BV × rankability trade-off.
+
+## 9. Scoring (1–5 each, all estimates)
+
+`priority = 2×BV + demand + (6 − difficulty) + freshness`
+- BV: section 7 (counted twice: targeted traffic matters more than raw volume)
 - demand: GSC impressions > Trends rising > several Autocomplete hits > one hit
-- fit: how directly it serves "Claude API for developers and teams" and links to the product pages
 - difficulty: strong Persian pages that already answer it well (5) … only English results (1)
 - freshness: +2 when tied to Claude news from the last 14 days, else 0
 
-Drop a candidate that: matches an excluded keyword; duplicates an existing post's primary keyword or
-its main question (check `content/blog/*.md` keywords); needs prices or unverifiable claims to be
-useful; or is consumer chat advice with no developer/team angle.
+Drop a candidate that: has BV < 3; matches an excluded keyword; duplicates an existing post's primary
+keyword or its main question (check `content/blog/*.md` keywords); needs prices or unverifiable claims
+to be useful; or would break the weekly mix.
+
+## 10. Conversion path (every post)
+
+The reader must have a next step toward the product where their problem meets it: at least one
+contextual body link to `/#early-access`, `/services/` or the matching `/services/skills/<role>/` page
+(check.mjs fails without one), written as help, not an ad («اگر تیمتان کلید جدا و سقف هزینه برای هر
+پروژه می‌خواهد، …»). The template adds the closing CTA band; do not add more than two product links.
 
 Keep the top 3 runners-up in `docs/seo/blog-engine/backlog.md` (topic, primary keyword, score, the
 one-line evidence, date). Re-score the backlog each run; evidence older than 30 days must be re-checked.

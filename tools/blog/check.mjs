@@ -86,6 +86,9 @@ function check(slug) {
   const blogLinks = [...internal].filter(l => l.startsWith('/blog/'));
   if (internal.size < 3) add('FAIL', `${internal.size} distinct internal links (min 3)`);
   if (!blogLinks.length) add('FAIL', 'no link to another article');
+  const product = [...internal].filter(l => /^\/(#early-access|services\/|console\.html)/.test(l));
+  if (!product.length) add('FAIL', 'no conversion link in the body (/#early-access, /services/…, /console.html)');
+  if (product.length > 2) add('WARN', `${product.length} product links (max 2; the template adds the CTA band)`);
   for (const l of blogLinks) { const s = l.split('/')[2]; if (!all.some(x => x.slug === s)) add('FAIL', `link to missing article ${l}`); }
   const external = links.filter(l => /^https?:/.test(l));
   if (!external.some(l => OFFICIAL.test(l))) add('FAIL', 'no link to an official source (claude.com / anthropic.com docs)');
