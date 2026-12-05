@@ -6,7 +6,8 @@
 # - the last 3 releases are kept; roll back by pointing `current` at an older one and restarting
 set -euo pipefail
 cd "$(dirname "$0")/.."
-SSH_CFG=/e/VeeJay/Vps-Iran/config
+SSH_CFG=${SSH_CFG:-/e/VeeJay/Vps-Iran/config}   # override: SSH_CFG=/path/to/config bash tools/deploy-vps.sh
+[ -f "$SSH_CFG" ] || { echo "SSH config not found: $SSH_CFG (connect the drive or set SSH_CFG)"; exit 3; }
 [ -f dist/index.html ] || { echo "dist/ missing: run npm run build first"; exit 1; }
 
 TMP=$(mktemp -d)
