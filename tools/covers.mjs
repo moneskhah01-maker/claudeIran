@@ -72,6 +72,9 @@ const M = {
     <div class="cap"><span class="mono">context</span><span class="bar">${[['#181C25', 0, 12], ['#4F535D', 12, 36], ['#8A8D95', 48, 30], ['#D97757', 78, 10]].map(([c, l, w]) => `<i style="left:${l}%;width:${w}%;background:${c};border-radius:0"></i>`).join('')}<em style="left:92%"></em></span></div>
     <div class="tokens">${[['system'], ['history'], ['document'], ['output', 1]].map(([t, h]) => `<span class="${h ? 'hi' : ''}">${esc(t)}</span>`).join('')}</div>
     <div class="meter"><div><small>input</small><b>880k</b></div><div><small>output</small><b class="acc">64k</b></div><div><small>limit</small><b>1M</b></div></div>` },
+  'claude-api-errors': { word: ['API', 'errors'], html: `
+    <div class="errs" style="display:grid;gap:8px">${[['400', 'invalid_request', 'fix', 0], ['429', 'rate_limit', 'wait', 1], ['529', 'overloaded', 'retry', 1]].map(([c, t, a, r]) => `<div class="req" style="padding:9px 18px"><span class="verb"${r ? ' style="background:#D97757;color:#181C25"' : ''}>${c}</span><span class="mono">${t}</span><span class="mono dim" style="margin-left:auto">${a}</span></div>`).join('')}</div>
+    <div class="ret" style="padding:8px 18px;margin-top:-8px"><span class="mono">retry-after: 8</span><span class="ok">200 OK</span></div>` },
 };
 const CLUSTER_FALLBACK = { 'مبانی': 'claude-api', 'هزینه و توکن': 'claude-tokens-pricing', 'مدل‌ها': 'claude-models-haiku-sonnet-opus', 'مقایسه': 'claude-vs-chatgpt', 'توسعه': 'claude-tool-use', 'امنیت': 'api-key-security' };
 
