@@ -1,22 +1,22 @@
 ---
 slug: claude-tool-use
-title: Tool use در Claude: راهنمای عملی function calling با Claude API
-seoTitle: Tool use در Claude: راهنمای function calling با مثال
-description: Tool use یا function calling در Claude API چطور کار می‌کند؟ تعریف ابزار با JSON Schema، حلقهٔ tool_use و tool_result، tool_choice و خطاها با کد پایتون.
+title: Function Calling چیست؟ راهنمای عملی Tool Use در Claude
+seoTitle: Function Calling چیست؟ آموزش Tool Use در Claude
+description: Function calling چیست و در Claude چطور کار می‌کند؟ تعریف ابزار با JSON Schema، حلقهٔ tool_use و tool_result و رفع خطای فراخوانی تابع، با کد پایتون.
 excerpt: از تعریف ابزار با JSON Schema تا حلقهٔ کامل tool_use، ابزارهای موازی، tool_choice، مدیریت خطا و امنیت اجرا.
 cluster: توسعه
-keywords: tool use در Claude, function calling چیست, فراخوانی ابزار, tool_choice, ابزار در Claude API, tool calling
+keywords: function calling چیست, فراخوانی تابع, tool use در Claude, فراخوانی ابزار, tool_choice, ابزار در Claude API, tool calling
 date: 2026-11-26
 updated: 2026-11-26
 ---
 
-مدل زبانی هرچقدر هم قوی باشد، نمی‌داند سفارش `A-1042` الان کجاست. این را فقط پایگاه دادهٔ شما می‌داند. Tool use در Claude (استفاده از ابزار، که در OpenAI به آن function calling یا فراخوانی تابع می‌گویند) پلی است که Claude از طریقش می‌گوید «این تابع را با این ورودی اجرا کن» و کد شما نتیجه را برمی‌گرداند تا مدل با دادهٔ واقعی جواب بدهد.
+Function calling چیست؟ فراخوانی تابع (function calling) راهی است که مدل زبانی با آن از کد شما می‌خواهد تابعی را اجرا کند. مدل هرچقدر هم قوی باشد، نمی‌داند سفارش `A-1042` الان کجاست؛ این را فقط پایگاه دادهٔ شما می‌داند. در Claude نام این قابلیت tool use (استفاده از ابزار) است: Claude می‌گوید «این تابع را با این ورودی اجرا کن» و کد شما نتیجه را برمی‌گرداند تا مدل با دادهٔ واقعی جواب بدهد.
 
 در این راهنما این حلقه را از تعریف ابزار تا نسخه‌ای که در محیط تولید قابل‌اتکا باشد کامل می‌سازیم: یک دور رفت‌وبرگشت با curl، حلقهٔ کامل یک ربات پشتیبانی با پایتون و Node.js، کنترل رفتار مدل با `tool_choice`، ابزارهای موازی، مدیریت خطا، امنیت و اثر ابزارها روی توکن. اگر هنوز اولین درخواست Messages API را نفرستاده‌اید، اول [راهنمای کامل Claude API](/blog/claude-api/) را بخوانید؛ اگر هم چت‌بات ساده‌ای بدون ابزار می‌خواهید، از [ساخت چت بات با پایتون و Claude API](/blog/claude-api-python-chatbot/) شروع کنید.
 
 > **نکته:** کلاود ایران سرویسی مستقل و در مرحلهٔ پیش‌عرضه است و هیچ وابستگی‌ای به Anthropic ندارد. شناسهٔ مدل‌ها، نسخهٔ API و رفتار پارامترها در این مقاله طبق مستندات رسمی در آخرین بازبینی (۵ آذر ۱۴۰۵) است. پیش از استفاده آن‌ها را در [مستندات رسمی tool use](https://docs.claude.com/en/docs/agents-and-tools/tool-use/overview) چک کنید.
 
-## Tool use در Claude چیست؟
+## Function calling (tool use) در Claude چیست؟
 
 Tool use قابلیتی در Messages API است که به Claude اجازه می‌دهد وسط پاسخ‌دادن از توابع و سیستم‌های بیرونی کمک بگیرد. شما در پارامتر `tools` فهرستی از ابزارها می‌فرستید. هر ابزار یک نام، یک توضیح و یک JSON Schema برای ورودی دارد. مدل پرسش کاربر را می‌خواند، تصمیم می‌گیرد آیا ابزاری لازم است و اگر لازم بود، به‌جای پاسخ نهایی یک درخواست ساختاریافته برمی‌گرداند: نام ابزار و ورودی‌هایش.
 

@@ -1,8 +1,8 @@
 ---
 slug: claude-mcp
-title: MCP چیست؟ راهنمای Model Context Protocol برای اتصال Claude به ابزارها و داده‌ها
-seoTitle: MCP چیست؟ راهنمای Model Context Protocol برای Claude
-description: MCP چیست و چه فرقی با tool use دارد؟ معماری Host، Client و Server، اتصال سرور MCP به Claude API با کد پایتون و چک‌لیست امنیت برای تیم‌های توسعه.
+title: MCP چیست؟ راهنمای Model Context Protocol با مثال پایتون
+seoTitle: MCP چیست؟ ساخت سرور MCP با پایتون
+description: MCP چیست و Model Context Protocol چه فرقی با API و RAG دارد؟ معماری Host، Client و Server، ساخت یک سرور کوچک با پایتون و چک‌لیست امنیت برای تیم‌ها.
 excerpt: پروتکل MCP به زبان ساده و فنی: معماری، فرقش با API و tool use، ساخت یک سرور کوچک و اتصال امن آن به Claude.
 cluster: توسعه
 keywords: MCP چیست, Model Context Protocol, سرور MCP, MCP و Claude, تفاوت MCP و API, MCP connector
@@ -97,7 +97,7 @@ MCP دو روش انتقال استاندارد دارد:
 
 ### MCP در برابر tool use (function calling)
 
-Tool use، که در OpenAI به آن function calling می‌گویند، سازوکار خود مدل است: در درخواست به Claude API فهرستی از ابزارها با JSON Schema می‌فرستید، مدل با بلوک `tool_use` می‌گوید کدام ابزار را با چه ورودی صدا بزنید، کد شما آن را اجرا می‌کند و نتیجه را با `tool_result` برمی‌گرداند. جزئیات این حلقه را در [راهنمای tool use در Claude](/blog/claude-tool-use/) نوشته‌ایم و اینجا تکرارش نمی‌کنیم.
+Tool use، که در OpenAI به آن function calling می‌گویند، سازوکار خود مدل است: در درخواست به Claude API فهرستی از ابزارها با JSON Schema می‌فرستید، مدل با بلوک `tool_use` می‌گوید کدام ابزار را با چه ورودی صدا بزنید، کد شما آن را اجرا می‌کند و نتیجه را با `tool_result` برمی‌گرداند. جزئیات این حلقه را در [راهنمای function calling در Claude](/blog/claude-tool-use/) نوشته‌ایم و اینجا تکرارش نمی‌کنیم.
 
 MCP روی همین سازوکار سوار است و فرقش در این است که ابزار از کجا می‌آید و کجا اجرا می‌شود. در tool use خالص، تعریف و اجرای ابزار داخل اپلیکیشن شماست. در MCP، هر دو در یک سرور جداست که هر میزبانی می‌تواند از آن استفاده کند. به بیان کوتاه: tool use یعنی «مدل چطور تابع را صدا می‌زند» و MCP یعنی «تابع‌ها چطور یک بار و استاندارد عرضه شوند».
 

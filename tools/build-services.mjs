@@ -183,7 +183,10 @@ print(message.content[0].text)</code></pre>`],
 function skillPage(s) {
   const url = `${SITE}/services/skills/${s.slug}/`;
   const trail = [['/', BRAND], ['/services/', 'خدمات و آموزش'], [`/services/skills/${s.slug}/`, s.role]];
-  const related = skills.filter(x => x !== s).sort((a, b) => (b.group === s.group) - (a.group === s.group)).slice(0, 2);
+  // the next skill in the same group + one further along the list, so every skill page gets the same number of links
+  const mates = skills.filter(x => x.group === s.group), i = skills.indexOf(s);
+  const next = mates[(mates.indexOf(s) + 1) % mates.length];
+  const related = [next, skills[(i + 3) % skills.length], skills[(i + 4) % skills.length]].filter((x, k, a) => x !== s && a.indexOf(x) === k).slice(0, 2);
   const ld = { '@context': 'https://schema.org', '@graph': [
     { '@type': 'SoftwareSourceCode', '@id': `${url}#skill`, name: `${s.slug} — ${s.title}`, description: s.summary, url, inLanguage: 'fa-IR', programmingLanguage: 'Markdown', codeSampleType: 'full', dateModified: s.updated, author: { '@id': `${SITE}/#org` }, publisher: { '@id': `${SITE}/#org` }, isAccessibleForFree: true },
     orgLd, crumbLd(trail),
@@ -194,7 +197,7 @@ function skillPage(s) {
    <div class="svc-hero-copy">
     ${crumbs([['/', 'کلاود ایران'], ['/services/', 'خدمات و آموزش'], ['', s.role]])}
     <span class="eyebrow"><span class="dot" aria-hidden="true"></span>${esc(groupTitle(s.group))} <span class="en">CLAUDE SKILL</span></span>
-    <h1 class="rv" style="--d:.05s"><span class="h1-l">اسکیل <span class="en">Claude</span> برای</span><b class="h1-l">${esc(s.role)}</b></h1>
+    <h1 class="rv" style="--d:.05s">${s.h1 ? `<span class="h1-l">${esc(s.h1[0])}</span> <b class="h1-l">${esc(s.h1[1])}</b>` : `<span class="h1-l">اسکیل <span class="en">Claude</span> برای</span> <b class="h1-l">${esc(s.role)}</b>`}</h1>
     <p class="lead rv" style="--d:.15s">${esc(fixText(s.intro || s.summary))}</p>
     <div class="svc-actions rv" style="--d:.25s"><a class="btn btn-primary" href="${zipUrl(s)}" download>${ico('download')}<span>دانلود ZIP برای Claude.ai</span></a><button type="button" class="btn btn-light" data-copy-url="${mdUrl(s)}">${ico('copy')}<span>کپی متن کامل</span></button></div>
     <p class="svc-meta rv" style="--d:.32s">${faNum(s.lines)} خط دستورالعمل · به‌روزرسانی <time datetime="${s.updated}">${jalali(s.updated)}</time> · رایگان</p>
@@ -293,15 +296,15 @@ function indexPage() {
     { '@type': 'FAQPage', '@id': `${url}#faq`, inLanguage: 'fa-IR', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
     ...liveVideos.filter(v => v.uploadDate && v.poster).map(v => ({ '@type': 'VideoObject', name: v.title, description: v.summary, uploadDate: v.uploadDate, thumbnailUrl: `${SITE}${v.poster}`, ...(embedOf(v) ? { embedUrl: embedOf(v) } : {}), ...(v.src ? { contentUrl: `${SITE}${v.src}` } : {}), inLanguage: 'fa-IR' })),
   ] };
-  return head({ title: `اسکیل‌های آمادهٔ Claude و آموزش ویدیویی | ${BRAND}`, description: `${faNum(skills.length)} اسکیل حرفه‌ای و رایگان Claude برای طراح، توسعه‌دهنده، تحلیلگر داده، تولیدکنندهٔ محتوا و مدیر محصول؛ کپی، دانلود و نصب در یک دقیقه، همراه با آموزش ویدیویی فارسی.`, canonical: url, script: '/src/services.js', extra: `${jsonLd(ld)}\n` })
+  return head({ title: `دانلود اسکیل کلود؛ ${faNum(skills.length)} اسکیل آمادهٔ Claude | ${BRAND}`, description: `${faNum(skills.length)} اسکیل آمادهٔ Claude (کلود) برای طراح، برنامه‌نویس، تحلیلگر داده، نویسنده و مدیر محصول. متن کامل SKILL.md را ببینید، رایگان دانلود و در یک دقیقه نصب کنید.`, canonical: url, script: '/src/services.js', extra: `${jsonLd(ld)}\n` })
   + `\n<body class="is-services" data-ea-source="services">\n${topbar('/services/')}
   <div class="svc-hero">
    <div class="svc-hero-copy">
     ${crumbs([['/', 'کلاود ایران'], ['', 'خدمات و آموزش']])}
     <span class="eyebrow"><span class="dot" aria-hidden="true"></span>خدمات و آموزش <span class="en">SKILLS &amp; TUTORIALS</span></span>
-    <h1 class="rv" style="--d:.05s"><span class="h1-l">اسکیل‌های آمادهٔ <span class="en">Claude</span></span><b class="h1-l">برای هر نقش در تیم.</b></h1>
+    <h1 class="rv" style="--d:.05s"><span class="h1-l">اسکیل‌های آمادهٔ کلود (<span class="en">Claude</span>)</span> <b class="h1-l">برای هر نقش در تیم.</b></h1>
     <p class="lead rv" style="--d:.15s">هر اسکیل تجربهٔ یک متخصص است که در یک فایل جمع شده: روال کار، نکته‌ها و چک‌لیست‌هایش. نصبش کنید تا Claude در کار شما هم همان‌طور فکر کند. همه رایگان‌اند.</p>
-    <div class="svc-actions rv" style="--d:.25s"><a class="btn btn-dark" href="#skills">مشاهدهٔ اسکیل‌ها ${ARROW}</a><a class="btn btn-line" href="#tutorials">${ico('play')}<span>آموزش ویدیویی</span></a></div>
+    <div class="svc-actions rv" style="--d:.25s"><a class="btn btn-dark" href="#skills">مشاهدهٔ اسکیل‌ها ${ARROW}</a><a class="btn btn-line" href="#tutorials">${ico('play')}<span>${liveVideos.length ? 'آموزش ویدیویی' : 'ویدیوها، به‌زودی'}</span></a></div>
     <ul class="svc-proof rv" style="--d:.32s"><li>${ico('check')}رایگان و قابل تغییر</li><li>${ico('check')}روی Claude.ai، Claude Code و API</li><li>${ico('check')}فارسی و راست‌به‌چپ را بلد است</li></ul>
    </div>
    ${fileCard(skills[0], { chipA: { icon: 'layers', title: `${faNum(skills.length)} اسکیل آماده`, sub: used.map(g => esc(g.title)).join(' · ') }, chipB: '<span class="en">Claude.ai · Claude Code · API</span>' })}

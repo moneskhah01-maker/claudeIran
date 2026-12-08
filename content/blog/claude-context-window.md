@@ -1,8 +1,8 @@
 ---
 slug: claude-context-window
 title: Context window چیست؟ پنجرهٔ زمینه در Claude و مدیریت گفت‌وگوهای طولانی
-seoTitle: Context window چیست؟ پنجرهٔ زمینه در Claude و مدیریت آن
-description: Context window چیست و چرا Claude در گفت‌وگوی طولانی خطای context window is full می‌دهد؟ اندازهٔ پنجره، شمارش توکن، compaction و راه‌های مهار آن.
+seoTitle: Context Window چیست؟ پنجرهٔ زمینه در Claude
+description: Context window چیست (پنجرهٔ زمینه) و چرا خطای context window is full می‌گیریم؟ سهم هر بخش از توکن‌ها، پنج راه مدیریت در کد و کار با سندهای بلند.
 excerpt: پنجرهٔ زمینه در Claude از چه ساخته می‌شود، کی پر می‌شود و چطور با شمارش توکن، خلاصه‌سازی، بازیابی و کش آن را در کد و Claude Code مدیریت کنیم.
 cluster: مبانی
 keywords: context window چیست, پنجرهٔ زمینه, context window claude, context window is full claude, context window llm, پنجرهٔ زمینه در هوش مصنوعی, توکن و context window

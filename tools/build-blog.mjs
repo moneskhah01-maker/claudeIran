@@ -83,10 +83,29 @@ function card(p, { big = false, headingLevel = 3, dup = false } = {}) {
  </article>`;
 }
 
+/* ---------- related posts ---------- */
+// Two posts from the same cluster and one from another, always the least-linked first, so no article is
+// left without internal links as the blog grows (deterministic: ties follow the post order).
+let relatedCache;
+function relatedOf(posts) {
+  if (relatedCache) return relatedCache;
+  const links = new Map(posts.map(p => [p.slug, posts.filter(x => x.slug !== p.slug && x.html.includes(`href="/blog/${p.slug}/`)).length]));
+  relatedCache = new Map();
+  for (const p of posts) {
+    const byNeed = list => list.slice().sort((a, b) => links.get(a.slug) - links.get(b.slug));
+    const others = posts.filter(x => x.slug !== p.slug);
+    const pick = byNeed(others.filter(x => x.cluster === p.cluster)).slice(0, 2);
+    pick.push(...byNeed(others.filter(x => !pick.includes(x) && x.cluster !== p.cluster)).slice(0, 3 - pick.length));
+    for (const x of pick) links.set(x.slug, links.get(x.slug) + 1);
+    relatedCache.set(p.slug, pick);
+  }
+  return relatedCache;
+}
+
 /* ---------- pages ---------- */
 function articlePage(p, posts) {
   const url = `${SITE}/blog/${p.slug}/`;
-  const related = posts.filter(x => x.slug !== p.slug).sort((a, b) => (b.cluster === p.cluster) - (a.cluster === p.cluster) || (b.featured - a.featured)).slice(0, 3);
+  const related = relatedOf(posts).get(p.slug);
   const faqHtml = p.faq.length ? `<section class="post-faq" aria-labelledby="faq-h"><h2 id="faq-h"><a class="h-anchor" href="#faq-h" aria-hidden="true" tabindex="-1">#</a>سؤالات متداول</h2><div class="qa">${p.faq.map(f => `<details name="post-faq"><summary>${esc(f.q)}<span class="plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></summary><div class="qa-a">${fixHtml(marked.parseInline(f.a))}</div></details>`).join('')}</div></section>` : '';
   const toc = [...p.toc, ...(p.faq.length ? [{ id: 'faq-h', text: 'سؤالات متداول' }] : [])];
   const ld = { '@context': 'https://schema.org', '@graph': [

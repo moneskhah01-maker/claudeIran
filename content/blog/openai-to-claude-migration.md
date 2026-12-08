@@ -1,8 +1,8 @@
 ---
 slug: openai-to-claude-migration
 title: مهاجرت از OpenAI API به Claude: تفاوت‌ها، نگاشت پارامترها و چک‌لیست
-seoTitle: مهاجرت از OpenAI API به Claude: تفاوت‌ها و چک‌لیست
-description: کد OpenAI دارید و می‌خواهید Claude را امتحان کنید؟ تفاوت system prompt، max_tokens، هدرها، tool use و خروجی JSON، به‌علاوهٔ چک‌لیست مهاجرت مرحله‌ای.
+seoTitle: مهاجرت از OpenAI به Claude؛ چک‌لیست کامل
+description: مهاجرت از OpenAI به Claude قدم‌به‌قدم: نگاشت پارامترها، تفاوت system prompt و tool use، خروجی JSON و چک‌لیست مهاجرت مرحله‌ای برای کد موجود شما.
 excerpt: از تغییر base_url در SDK اوپن‌ای‌آی تا Messages API بومی: جدول نگاشت پارامترها، کد قبل و بعد، دام‌های رایج و چک‌لیست مهاجرت.
 cluster: توسعه
 keywords: مهاجرت از OpenAI به Claude, API سازگار با OpenAI, تفاوت API کلاد و OpenAI, system prompt در Claude, تغییر base_url
