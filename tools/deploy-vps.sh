@@ -38,7 +38,20 @@ chown -R claudeiran:claudeiran "$IN"
 # no scheduled publish while code and node_modules change
 for u in $UNITS; do systemctl stop "$u" 2>/dev/null || true; done
 restart_units() { for u in $UNITS; do systemctl is-enabled "$u" >/dev/null 2>&1 && systemctl start "$u" || true; done; }
-trap restart_units EXIT
+PREV=$(readlink "$BASE/current" || true)
+# any failure after this point: put the previous release back if current moved, restart the site, resume the units
+on_exit() {
+  rc=$?
+  if [ $rc != 0 ] && [ -n "$PREV" ] && [ "$(readlink "$BASE/current" || true)" != "$PREV" ]; then
+    echo "deploy failed (exit $rc): rolling back to $PREV"
+    ln -sfn "$PREV" "$BASE/current.rollback" && mv -T "$BASE/current.rollback" "$BASE/current"
+    systemctl restart claudeiran || true
+  fi
+  restart_units
+}
+trap on_exit EXIT
+# a publish that is already running finishes first (it would fail when node_modules is swapped)
+for i in $(seq 1 180); do systemctl is-active --quiet claudeiran-publish.service || break; [ $i = 180 ] && { echo "a publish is still running after 15 minutes"; exit 1; }; sleep 5; done
 # shared Linux node_modules: install into deps.new, swap only after success, lockfile copied last
 if ! cmp -s "$IN/package-lock.json" "$BASE/deps/package-lock.json" || [ ! -d "$BASE/deps/node_modules" ]; then
   rm -rf "$BASE/deps.new"; mkdir -p "$BASE/deps.new"
@@ -52,7 +65,6 @@ if ! cmp -s "$IN/package-lock.json" "$BASE/deps/package-lock.json" || [ ! -d "$B
   rm -rf "$BASE/deps.new" "$BASE/deps/node_modules.old"
   chown -R claudeiran:claudeiran "$BASE/deps"
 fi
-PREV=$(readlink "$BASE/current" || true)
 systemd-run --wait --pipe --collect --quiet -p User=claudeiran -p Group=claudeiran -p EnvironmentFile=/etc/claudeiran.env   -p WorkingDirectory=$BASE -p Nice=10 -p MemoryMax=1500M -p TimeoutStartSec=15min   /usr/local/bin/node "$IN/cms/publisher.mjs" rebuild --src "$IN"
 rm -rf "$IN"
 systemctl restart claudeiran
@@ -62,12 +74,7 @@ for i in 1 2 3 4 5 6 7 8 9 10; do
   # home page served, and the sign-up API answers (GET is refused with 405 without storing anything)
   if curl -fsS -o /dev/null -H 'Host: claudeiran.com' http://127.0.0.1:3600/ && [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: claudeiran.com' http://127.0.0.1:3600/api/waitlist)" = 405 ]; then ok=1; break; fi
 done
-if [ $ok != 1 ]; then
-  echo "the site does not answer after restart: rolling back to $PREV"
-  if [ -n "$PREV" ]; then ln -sfn "$PREV" "$BASE/current.rollback" && mv -T "$BASE/current.rollback" "$BASE/current"; fi
-  systemctl restart claudeiran
-  exit 1
-fi
+[ $ok = 1 ] || { echo "the site does not answer after restart"; exit 1; }   # on_exit rolls back
 echo "live: $(readlink -f $BASE/current)"
 REMOTE
 
