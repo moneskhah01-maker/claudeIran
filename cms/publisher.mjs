@@ -25,7 +25,7 @@ const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = process.env.CI_BASE || '/opt/claudeiran';
 const CURRENT = path.join(BASE, 'current');
 const DATA = process.env.CMS_DATA || '/var/lib/claudeiran/cms';
-const SITE_DATA = process.env.SITE_DATA || '/var/lib/claudeiran';
+const SITE_DATA = process.env.SITE_DATA_DIR || process.env.SITE_DATA || '/var/lib/claudeiran';
 const DEPS = process.env.CI_DEPS || path.join(BASE, 'deps', 'node_modules');
 const HEALTH = process.env.CI_HEALTH || 'http://127.0.0.1:3600';
 const HOST = process.env.CI_HOST || 'claudeiran.com';
@@ -85,10 +85,16 @@ function stampMarkdown(md, { publishing, post }) {
 }
 
 /* ---------- build a release directory ---------- */
+// Release ids are Tehran local time (YYYYMMDD-HHMMSS) like the releases made before the panel,
+// so sorting by name is sorting by age. A failed build never stays on disk.
 async function buildRelease(srcRoot, posts, expect) {
   const free = statfsSync(BASE); if (free.bavail * free.bsize < 2e9) throw new Error('less than 2 GB free on disk');
-  const id = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+  const id = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Tehran' }).replace(/[-:]/g, '').replace(' ', '-');
   const dir = path.join(BASE, 'builds', id);
+  try { return await buildInto(dir, id, srcRoot, posts, expect); }
+  catch (e) { await rm(dir, { recursive: true, force: true }).catch(() => {}); throw e; }
+}
+async function buildInto(dir, id, srcRoot, posts, expect) {
   await rm(dir, { recursive: true, force: true });
   await mkdir(dir, { recursive: true });
   for (const name of await readdir(srcRoot)) {
@@ -106,7 +112,8 @@ async function buildRelease(srcRoot, posts, expect) {
       await copyFile(from, to);
     }
   }
-  const env = { ...process.env, BLOG_STRICT: '1', NODE_ENV: 'production' };
+  // builds never see secrets: only a plain environment is passed to build scripts, vite and its plugins
+  const env = { PATH: process.env.PATH, HOME: process.env.HOME || BASE, LANG: process.env.LANG || 'C.UTF-8', TZ: process.env.TZ || 'Asia/Tehran', BLOG_STRICT: '1', NODE_ENV: 'production' };
   try {
     await run(process.execPath, ['tools/build-blog.mjs'], { cwd: dir, env });
     await run(process.execPath, ['tools/build-services.mjs'], { cwd: dir, env });
@@ -256,8 +263,11 @@ async function realRoot() { return path.resolve(BASE, await readlink(CURRENT)); 
 async function cmdRebuild(src) {
   if (!src || !existsSync(path.join(src, 'package.json'))) throw new Error('--src must be an unpacked source tree');
   const list = await postsForBuild(null);
-  const before = JSON.parse(await readFile(path.join(CURRENT, 'blog', 'posts.json'), 'utf8').catch(() => '[]'));
-  const build = await buildRelease(src, list, { minPosts: Math.max(0, before.length - 0) });
+  // the live post count must never go down; old releases have no blog/posts.json, so count the built pages
+  let liveCount = JSON.parse(await readFile(path.join(CURRENT, 'blog', 'posts.json'), 'utf8').catch(() => '[]')).length;
+  if (!liveCount) liveCount = (await readdir(path.join(CURRENT, 'dist', 'blog'), { withFileTypes: true }).catch(() => [])).filter(d => d.isDirectory() && d.name !== 'page' && existsSync(path.join(CURRENT, 'dist', 'blog', d.name, 'index.html'))).length;
+  log('live posts before rebuild', liveCount);
+  const build = await buildRelease(src, list, { minPosts: liveCount });
   const { rel, prev } = await promote(build);
   if (!(await health('', ''))) { if (prev) await swapTo(path.resolve(BASE, prev)); throw new Error('new release does not answer; previous release restored'); }
   await status({ state: 'rebuilt', release: path.basename(rel) });

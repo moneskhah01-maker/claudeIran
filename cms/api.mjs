@@ -457,7 +457,7 @@ export function createCms({ root, dataDir, adminHost, send }) {
       if (!can(user, 'waitlist')) throw err(403, 'فقط مالک');
       let list = []; try { list = JSON.parse(await readFile(path.join(process.env.SITE_DATA_DIR || path.join(root, 'data'), 'waitlist.json'), 'utf8')); } catch {}
       await audit(req, by, 'waitlist.view', { count: list.length });
-      return json(200, { entries: list.map(x => ({ name: x.name, email: x.email, phone: x.phone, role: x.role, useCase: x.useCase, createdAt: x.createdAt, status: x.status, source: x.source })) });
+      return json(200, { entries: list.map(x => ({ name: x.name, email: x.email, mobile: x.mobile || x.phone || '', role: x.role, usecase: x.usecase || x.useCase || '', page: x.page, createdAt: x.createdAt, source: x.source })) });
     }
     throw err(404, 'مسیر پیدا نشد');
   }

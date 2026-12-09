@@ -272,9 +272,12 @@ async function serveStatic(req, res) {
 const ADMIN_HOST = (process.env.ADMIN_HOST || '').toLowerCase();
 let cms = null;
 if (ADMIN_HOST && process.env.CMS_SECRET_KEY) {
-  const { createCms } = await import('./cms/api.mjs');
-  cms = createCms({ root: process.env.SITE_ROOT || ROOT, dataDir: process.env.CMS_DATA || path.join(ROOT, 'data', 'cms'), adminHost: ADMIN_HOST, send });
-  console.log(`[cms] panel on ${ADMIN_HOST}`);
+  // the public site must start even when the panel cannot load (e.g. missing node_modules)
+  try {
+    const { createCms } = await import('./cms/api.mjs');
+    cms = createCms({ root: process.env.SITE_ROOT || ROOT, dataDir: process.env.CMS_DATA || path.join(ROOT, 'data', 'cms'), adminHost: ADMIN_HOST, send });
+    console.log(`[cms] panel on ${ADMIN_HOST}`);
+  } catch (e) { cms = null; console.error('[cms] panel failed to load; public site continues:', e.message); }
 } else console.log('[cms] ADMIN_HOST / CMS_SECRET_KEY not set — content panel is off');
 // read through SITE_ROOT (the current symlink): old release folders are pruned by the publisher
 const PANEL_DIR = path.join(process.env.SITE_ROOT || ROOT, 'admin');

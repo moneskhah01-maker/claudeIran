@@ -392,7 +392,7 @@ async function tokens() {
 async function waitlist() {
   const r = await api('/waitlist');
   return h('div', {}, h('h1', { class: 'page' }, 'فهرست انتظار', h('span', { class: 'muted' }, `${fa(r.entries.length)} نفر`)),
-    h('div', { class: 'card tw' }, h('table', {}, h('thead', {}, h('tr', {}, ['نام', 'ایمیل', 'موبایل', 'نقش', 'کاربرد', 'تاریخ', 'منبع'].map(t => h('th', {}, t)))), h('tbody', {}, r.entries.slice().reverse().map(x => h('tr', {}, h('td', {}, x.name), h('td', { class: 'en' }, x.email), h('td', { class: 'en' }, x.phone || x.mobile || '—'), h('td', {}, x.role || '—'), h('td', {}, x.useCase || '—'), h('td', {}, day(x.createdAt)), h('td', {}, x.source || '—')))))));
+    h('div', { class: 'card tw' }, h('table', {}, h('thead', {}, h('tr', {}, ['نام', 'ایمیل', 'موبایل', 'نقش', 'کاربرد', 'تاریخ', 'منبع'].map(t => h('th', {}, t)))), h('tbody', {}, r.entries.slice().reverse().map(x => h('tr', {}, h('td', {}, x.name), h('td', { class: 'en' }, x.email), h('td', { class: 'en' }, x.mobile || '—'), h('td', {}, x.role || '—'), h('td', {}, x.usecase || '—'), h('td', {}, day(x.createdAt)), h('td', {}, x.source || '—')))))));
 }
 async function audit() {
   const r = await api('/audit');

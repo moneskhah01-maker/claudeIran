@@ -26,23 +26,48 @@ ssh -F "$SSH_CFG" vps-iran "TS=$TS bash -s" <<'REMOTE'
 set -euo pipefail
 BASE=/opt/claudeiran
 IN=$BASE/incoming/$TS
+UNITS="claudeiran-publish.timer claudeiran-publish.path"
 mkdir -p "$IN" "$BASE/deps" "$BASE/releases" "$BASE/builds" /var/lib/claudeiran/cms
+# the publisher swaps $BASE/current by renaming a temp link inside $BASE, so it owns $BASE (not recursive)
+chown claudeiran:claudeiran "$BASE"
+chown -R claudeiran:claudeiran "$BASE/incoming" "$BASE/deps" "$BASE/releases" "$BASE/builds" /var/lib/claudeiran
+chmod 750 /var/lib/claudeiran
 tar -xzf /root/claudeiran-src.tgz -C "$IN"
 rm -f /root/claudeiran-src.tgz
-chown -R claudeiran:claudeiran "$BASE/incoming" "$BASE/deps" "$BASE/releases" "$BASE/builds" /var/lib/claudeiran
-# shared Linux node_modules, rebuilt only when the lockfile changes
-if ! cmp -s "$IN/package-lock.json" "$BASE/deps/package-lock.json"; then
-  cp "$IN/package.json" "$IN/package-lock.json" "$BASE/deps/"
-  chown claudeiran:claudeiran "$BASE/deps/package.json" "$BASE/deps/package-lock.json"
-  runuser -u claudeiran -- bash -c "cd $BASE/deps && HOME=$BASE/deps npm ci --ignore-scripts --no-audit --no-fund --loglevel=error --cache $BASE/deps/.npm-cache"
+chown -R claudeiran:claudeiran "$IN"
+# no scheduled publish while code and node_modules change
+for u in $UNITS; do systemctl stop "$u" 2>/dev/null || true; done
+restart_units() { for u in $UNITS; do systemctl is-enabled "$u" >/dev/null 2>&1 && systemctl start "$u" || true; done; }
+trap restart_units EXIT
+# shared Linux node_modules: install into deps.new, swap only after success, lockfile copied last
+if ! cmp -s "$IN/package-lock.json" "$BASE/deps/package-lock.json" || [ ! -d "$BASE/deps/node_modules" ]; then
+  rm -rf "$BASE/deps.new"; mkdir -p "$BASE/deps.new"
+  cp "$IN/package.json" "$IN/package-lock.json" "$BASE/deps.new/"
+  chown -R claudeiran:claudeiran "$BASE/deps.new"
+  runuser -u claudeiran -- bash -c "cd $BASE/deps.new && HOME=$BASE/deps npm ci --ignore-scripts --no-audit --no-fund --loglevel=error --cache $BASE/deps/.npm-cache"
+  rm -rf "$BASE/deps/node_modules.old"
+  [ -d "$BASE/deps/node_modules" ] && mv "$BASE/deps/node_modules" "$BASE/deps/node_modules.old"
+  mv "$BASE/deps.new/node_modules" "$BASE/deps/node_modules"
+  cp "$BASE/deps.new/package.json" "$BASE/deps.new/package-lock.json" "$BASE/deps/"
+  rm -rf "$BASE/deps.new" "$BASE/deps/node_modules.old"
+  chown -R claudeiran:claudeiran "$BASE/deps"
 fi
-systemd-run --wait --pipe --collect --quiet -p User=claudeiran -p Group=claudeiran -p EnvironmentFile=/etc/claudeiran.env \
-  -p WorkingDirectory=$BASE -p Nice=10 -p MemoryMax=1500M -p TimeoutStartSec=15min \
-  /usr/local/bin/node "$IN/cms/publisher.mjs" rebuild --src "$IN"
+PREV=$(readlink "$BASE/current" || true)
+systemd-run --wait --pipe --collect --quiet -p User=claudeiran -p Group=claudeiran -p EnvironmentFile=/etc/claudeiran.env   -p WorkingDirectory=$BASE -p Nice=10 -p MemoryMax=1500M -p TimeoutStartSec=15min   /usr/local/bin/node "$IN/cms/publisher.mjs" rebuild --src "$IN"
 rm -rf "$IN"
 systemctl restart claudeiran
-sleep 2
-curl -fsS -o /dev/null -H 'Host: claudeiran.com' http://127.0.0.1:3600/ || { echo "home page does not answer after restart"; exit 1; }
+ok=0
+for i in 1 2 3 4 5 6 7 8 9 10; do
+  sleep 1
+  # home page served, and the sign-up API answers (GET is refused with 405 without storing anything)
+  if curl -fsS -o /dev/null -H 'Host: claudeiran.com' http://127.0.0.1:3600/ && [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: claudeiran.com' http://127.0.0.1:3600/api/waitlist)" = 405 ]; then ok=1; break; fi
+done
+if [ $ok != 1 ]; then
+  echo "the site does not answer after restart: rolling back to $PREV"
+  if [ -n "$PREV" ]; then ln -sfn "$PREV" "$BASE/current.rollback" && mv -T "$BASE/current.rollback" "$BASE/current"; fi
+  systemctl restart claudeiran
+  exit 1
+fi
 echo "live: $(readlink -f $BASE/current)"
 REMOTE
 
