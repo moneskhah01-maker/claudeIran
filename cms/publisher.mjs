@@ -202,9 +202,18 @@ async function cmdRun({ dry = false } = {}) {
     queue: posts.filter(p => ['approved', 'scheduled'].includes(p.status)).map(p => ({ id: p.id, slug: p.slug, primary: p.primary, slot: p.status === 'scheduled' ? p.slot : null })),
     hasAsset: n => store.hasAsset(post.id, n), coverStale: !!post.coverStale });
   const problems = [...l.fails];
-  const vp = verifyProblem(post.verifiedAt); if (vp) problems.push(vp);
-  if (!post.approvals?.length) problems.push('تأیید ندارد');
-  if (dry) { log(post.slug, problems.length ? problems : 'ready'); return; }
+  if (!post.approvals?.some(a => a.rev === post.rev)) problems.push('تأیید ندارد');
+  const vp = verifyProblem(post.verifiedAt);
+  if (dry) { log(post.slug, problems.length || vp ? [...problems, vp].filter(Boolean) : 'ready'); return; }
+  // facts too old on publish day: take it off the calendar but keep the sign-off; a fresh
+  // re-verification (re-ingest) or a person puts it back
+  if (vp && !problems.length) {
+    await store.updatePost(post.id, x => (x.status !== 'scheduled' || x.rev !== post.rev) ? x : { ...x, status: 'approved', slot: null, forceNow: false, error: `نگه داشته شد: ${vp}`, history: [...x.history, { at: nowIso(), by: 'publisher', action: 'held', note: vp, rev: x.rev }].slice(-200) });
+    await store.audit({ actor: 'publisher', action: 'post.held', post: post.id, slug: post.slug, reason: vp });
+    await status({ state: 'held', slug: post.slug, reason: vp });
+    log('HELD', post.slug, vp);
+    return;
+  }
   if (problems.length) return fail(post, problems.join(' | '));
 
   const extra = { post, rev: post.rev };

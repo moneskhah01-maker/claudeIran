@@ -132,9 +132,33 @@ export function createCms({ root, dataDir, adminHost, send }) {
     return { history };
   }
 
+  // Why a new-post or refresh slot cannot take this post ('' when it can).
+  async function slotProblem(p, slot, posts) {
+    const kind = p.kind === 'refresh' ? 'refresh' : 'new';
+    // only the canonical slot instants (11:30:00.000 Tehran) are accepted
+    if (Number.isNaN(+slot) || !isSlot(kind, slot.toISOString()) || !nextSlots(kind, new Date(), 80).some(s => +s === +slot)) return kind === 'new' ? 'نوبت مقالهٔ تازه فقط شنبه یا چهارشنبه ساعت ۱۱:۳۰ است' : 'نوبت به‌روزرسانی فقط دوشنبه ساعت ۱۱:۳۰ است';
+    if (+slot < Date.now() + 10 * 60e3) return 'این نوبت گذشته یا کمتر از ۱۰ دقیقه به آن مانده است';
+    if (kind === 'new') {
+      if (posts.some(x => x.id !== p.id && x.status === 'scheduled' && x.kind !== 'refresh' && +new Date(x.slot) === +slot)) return 'این نوبت پر است';
+      const settingsNow = await store.settings.read();
+      const since = settingsNow.cadenceSince || CADENCE_SINCE;
+      const times = [...posts.filter(x => x.id !== p.id && x.status === 'scheduled' && x.kind !== 'refresh').map(x => x.slot), ...posts.filter(x => x.id !== p.id && x.publishedAt && x.author !== 'git' && x.publishedAt.slice(0, 10) >= since).map(x => x.publishedAt), ...getLive().filter(x => (x.fm?.date || '') >= since && !posts.some(c => c.slug === x.slug && c.liveRev)).map(x => `${x.fm?.date}T08:00:00Z`)];
+      return cadenceProblem(slot.toISOString(), times);
+    }
+    if (posts.filter(x => x.id !== p.id && x.status === 'scheduled' && x.kind === 'refresh' && +new Date(x.slot) === +slot).length >= 2) return 'در هر دوشنبه حداکثر دو به‌روزرسانی';
+    return '';
+  }
+
+  // true when nobody but this owner can approve (one-person team)
+  async function soloOwner(user) {
+    if (user.role !== 'owner') return false;
+    return !(await store.users.read()).some(u => u.id !== user.id && !u.disabled && u.passwordHash && can(u, 'approve'));
+  }
+
   async function transition(req, user, p, action, b) {
     const by = `user:${user.id}`;
-    if (!allowed(user, p).has(action)) throw err(403, 'این کار برای نقش شما یا در این وضعیت مجاز نیست');
+    const solo = await soloOwner(user);
+    if (!allowed(user, p, { solo }).has(action)) throw err(403, 'این کار برای نقش شما یا در این وضعیت مجاز نیست');
     const md = await currentMd(p);
     const gate = async slot => { const r = await lint(p, md, slot); if (r.fails.length) throw err(422, 'گیت‌های کیفیت رد شدند', { fails: r.fails }); return r; };
     const posts = await store.listPosts();
@@ -144,29 +168,21 @@ export function createCms({ root, dataDir, adminHost, send }) {
     if (action === 'approve') {
       // the approver signs exactly the revision they saw, and never a text they wrote themselves
       if (Number(b.rev) !== p.rev) throw err(409, 'متن مقاله پس از باز کردن صفحه عوض شده است؛ صفحه را تازه کنید و دوباره بخوانید');
-      if ((p.editors || []).includes(by)) throw err(403, 'شما این متن را ویرایش کرده‌اید؛ تأیید باید با نفر دیگری باشد');
+      if ((p.editors || []).includes(by) && !solo) throw err(403, 'شما این متن را ویرایش کرده‌اید؛ تأیید باید با نفر دیگری باشد');
+      if (solo && (isAuthor(user, p) || (p.editors || []).includes(by)) && b.self !== true) throw err(409, 'این متن را خودتان نوشته یا ویرایش کرده‌اید و بازبین دیگری در تیم نیست؛ تأیید خودتان را جداگانه تأیید کنید', { self: true });
       await gate();
       const vp = verifyProblem(p.verifiedAt); if (vp) throw err(422, vp);
       const missing = CHECKLIST.filter(c => !(p.checklist?.[c.id]?.rev === p.rev));
       if (missing.length) throw err(422, 'چک‌لیست بازبینی کامل نیست', { fails: missing.map(c => c.fa) });
-      patch = { status: 'approved', approvals: [...p.approvals, { by, at: nowIso(), rev: p.rev }] };
+      patch = { status: 'approved', approvals: [...p.approvals, { by, at: nowIso(), rev: p.rev, ...(solo && (isAuthor(user, p) || (p.editors || []).includes(by)) ? { self: true } : {}) }] };
     }
     if (action === 'reject') { if (!note) throw err(400, 'دلیل برگرداندن را بنویسید'); patch = { status: 'draft', approvals: [], slot: null }; }
     if (action === 'schedule') {
       const slot = new Date(b.slot);
-      const kind = p.kind === 'refresh' ? 'refresh' : 'new';
-      // only the canonical slot instants (11:30:00.000 Tehran) are accepted
-      if (Number.isNaN(+slot) || !isSlot(kind, slot.toISOString()) || !nextSlots(kind, new Date(), 80).some(s => +s === +slot)) throw err(422, kind === 'new' ? 'نوبت مقالهٔ تازه فقط شنبه یا چهارشنبه ساعت ۱۱:۳۰ است' : 'نوبت به‌روزرسانی فقط دوشنبه ساعت ۱۱:۳۰ است');
-      if (+slot < Date.now() + 10 * 60e3) throw err(422, 'این نوبت گذشته یا کمتر از ۱۰ دقیقه به آن مانده است');
-      if (posts.some(x => x.id !== p.id && x.status === 'scheduled' && +new Date(x.slot) === +slot && (x.kind === 'refresh') === (kind === 'refresh') && kind === 'new')) throw err(409, 'این نوبت پر است');
-      if (kind === 'new') {
-        const settingsNow = await store.settings.read();
-        const since = settingsNow.cadenceSince || CADENCE_SINCE;
-        const times = [...posts.filter(x => x.id !== p.id && x.status === 'scheduled' && x.kind !== 'refresh').map(x => x.slot), ...posts.filter(x => x.id !== p.id && x.publishedAt && x.author !== 'git' && x.publishedAt.slice(0, 10) >= since).map(x => x.publishedAt), ...getLive().filter(x => (x.fm?.date || '') >= (settingsNow.cadenceSince || CADENCE_SINCE) && !posts.some(c => c.slug === x.slug && c.liveRev)).map(x => `${x.fm?.date}T08:00:00Z`)];
-        const cp = cadenceProblem(slot.toISOString(), times); if (cp) throw err(422, cp);
-      } else if (posts.filter(x => x.id !== p.id && x.status === 'scheduled' && x.kind === 'refresh' && +new Date(x.slot) === +slot).length >= 2) throw err(409, 'در هر دوشنبه حداکثر دو به‌روزرسانی');
+      const sp = await slotProblem(p, slot, posts); if (sp) throw err(sp === 'این نوبت پر است' ? 409 : 422, sp);
       await gate(slot.toISOString());
-      const vp = verifyProblem(p.verifiedAt, slot); if (vp) throw err(422, vp);
+      // facts must be fresh now; on publish day the publisher checks again and holds the post if they are not
+      const vp = verifyProblem(p.verifiedAt); if (vp) throw err(422, vp);
       patch = { status: 'scheduled', slot: slot.toISOString(), error: null };
     }
     if (action === 'unschedule') patch = { status: 'approved', slot: null };
@@ -377,7 +393,7 @@ export function createCms({ root, dataDir, adminHost, send }) {
       if (m === 'GET' && sub === '') {
         const md = await currentMd(post);
         const l = md ? await lint(post, md) : { fails: [], warns: [], seo: {} };
-        return json(200, { post: { ...post, history: post.history.slice(-50) }, markdown: md, lint: { fails: l.fails, warns: l.warns, seo: l.seo }, actions: [...allowed(user, post)], canEdit: canEdit(user, post), assets: Object.fromEntries(Object.keys(ASSETS).map(n => [n, store.hasAsset(id, n)])), slots: post.kind === 'refresh' ? nextSlots('refresh', new Date(), 6) : nextSlots('new', new Date(), 10) });
+        return json(200, { post: { ...post, history: post.history.slice(-50) }, markdown: md, lint: { fails: l.fails, warns: l.warns, seo: l.seo }, actions: [...allowed(user, post, { solo: await soloOwner(user) })], canEdit: canEdit(user, post), assets: Object.fromEntries(Object.keys(ASSETS).map(n => [n, store.hasAsset(id, n)])), slots: post.kind === 'refresh' ? nextSlots('refresh', new Date(), 6) : nextSlots('new', new Date(), 10) });
       }
       if (m === 'GET' && /^rev\/\d+$/.test(sub)) {
         const n = Number(sub.split('/')[1]); if (n < 1 || n > post.rev) throw err(404, 'نسخه پیدا نشد');
@@ -416,7 +432,7 @@ export function createCms({ root, dataDir, adminHost, send }) {
       }
       if (m === 'POST' && sub === 'checklist') {
         // the checklist is the reviewer's sign-off: never the author or someone who edited this text
-        if (!can(user, 'approve') || isAuthor(user, post) || (post.editors || []).includes(by)) throw err(403, 'چک‌لیست را بازبینی می‌زند که این متن را ننوشته و ویرایش نکرده است');
+        if (!can(user, 'approve') || ((isAuthor(user, post) || (post.editors || []).includes(by)) && !(await soloOwner(user)))) throw err(403, 'چک‌لیست را بازبینی می‌زند که این متن را ننوشته و ویرایش نکرده است');
         const b = await body(req, 2048);
         const item = CHECKLIST.find(c => c.id === b.item); if (!item) throw err(400, 'مورد نامعتبر');
         const out = await store.updatePost(id, x => ({ ...x, checklist: { ...x.checklist, [item.id]: b.value ? { by, at: nowIso(), rev: x.rev } : undefined } }));
@@ -465,8 +481,14 @@ export function createCms({ root, dataDir, adminHost, send }) {
     if (m === 'POST' && p === '/settings') {
       if (!can(user, 'pause')) throw err(403, 'اجازه ندارید');
       const b = await body(req, 2048);
-      const out = await store.settings.update(s => ({ ...s, paused: !!b.paused, pausedBy: by, pausedAt: nowIso() }));
-      await audit(req, by, b.paused ? 'queue.pause' : 'queue.resume');
+      if (b.autopilot !== undefined && !can(user, 'settings')) throw err(403, 'فقط مالک انتشار خودکار را روشن یا خاموش می‌کند');
+      const out = await store.settings.update(s => ({
+        ...s,
+        ...(b.paused !== undefined ? { paused: !!b.paused, pausedBy: by, pausedAt: nowIso() } : {}),
+        ...(b.autopilot !== undefined ? { autopilot: !!b.autopilot, autopilotBy: by, autopilotAt: nowIso() } : {}),
+      }));
+      if (b.paused !== undefined) await audit(req, by, b.paused ? 'queue.pause' : 'queue.resume');
+      if (b.autopilot !== undefined) await audit(req, by, b.autopilot ? 'autopilot.on' : 'autopilot.off');
       return json(200, out);
     }
     if (m === 'GET' && p === '/status') {
@@ -549,10 +571,10 @@ export function createCms({ root, dataDir, adminHost, send }) {
     if (m === 'GET' && p === '/tokens') return send(req, res, 200, { tokens: (await store.tokens.read()).map(({ hash, ...t }) => t) });
     if (m === 'POST' && p === '/tokens') {
       const b = await body(req, 2048);
-      const scope = ['ingest', 'export'].includes(b.scope) ? b.scope : null; if (!scope) throw err(400, 'دامنهٔ توکن نامعتبر');
+      const scope = ['ingest', 'autopilot', 'export'].includes(b.scope) ? b.scope : null; if (!scope) throw err(400, 'دامنهٔ توکن نامعتبر');
       await requireTotp(user, b.code);
       const days = Math.min(Math.max(Number(b.days) || 90, 1), 365);
-      const token = newToken(scope === 'ingest' ? 'ci_ing' : 'ci_exp');
+      const token = newToken(scope === 'export' ? 'ci_exp' : scope === 'autopilot' ? 'ci_auto' : 'ci_ing');
       const t = { id: newId(6), name: String(b.name || scope).slice(0, 60), scope, created: nowIso(), expires: new Date(Date.now() + days * 86400e3).toISOString(), revoked: false, hash: tokenHash(token), lastUsed: null };
       await store.tokens.update(list => { list.push(t); return list; });
       await audit(req, by, 'token.create', { token: t.id, scope });
@@ -574,7 +596,7 @@ export function createCms({ root, dataDir, adminHost, send }) {
     if (!tok) throw err(401, 'token required');
     const hash = tokenHash(tok);
     const t = (await store.tokens.read()).find(x => x.hash === hash);
-    if (!t || t.revoked || Date.now() > +new Date(t.expires) || t.scope !== scope) throw err(401, 'invalid token');
+    if (!t || t.revoked || Date.now() > +new Date(t.expires) || ![].concat(scope).includes(t.scope)) throw err(401, 'invalid token');
     if (ingestLimit.blocked(t.id)) throw err(429, 'too many requests');
     ingestLimit.hit(t.id);
     store.tokens.update(list => { const x = list.find(y => y.id === t.id); if (x) x.lastUsed = nowIso(); return list; }).catch(() => {});
@@ -582,7 +604,7 @@ export function createCms({ root, dataDir, adminHost, send }) {
   }
   async function agentRoute(req, res, p, url) {
     if (p === '/ingest' && req.method === 'POST') {
-      const t = await agentToken(req, 'ingest');
+      const t = await agentToken(req, ['ingest', 'autopilot']);
       const b = await body(req, 8 * 1024 * 1024);
       const md = String(b.markdown || '');
       let parsed; try { parsed = parseText(md, 'post'); } catch (e) { throw err(400, e.message); }
@@ -618,16 +640,60 @@ export function createCms({ root, dataDir, adminHost, send }) {
         if (!old || !old.equals(buf)) { imagesChanged = true; await store.writeAsset(post.id, name, buf); }
       }
       if (!sameText) await saveRevision(post.id, md, by);
-      else if (before !== md) await store.updatePost(post.id, async x => { const n = x.rev + 1; await store.writeRev(post.id, n, md); return { ...x, rev: n }; });
+      // only the "last reviewed" date changed: the sign-off and checklist move to the new revision
+      else if (before !== md) await store.updatePost(post.id, async x => {
+        const n = x.rev + 1; await store.writeRev(post.id, n, md);
+        const bump = v => (v && v.rev === x.rev ? { ...v, rev: n } : v);
+        return { ...x, rev: n, approvals: (x.approvals || []).map(bump), checklist: Object.fromEntries(Object.entries(x.checklist || {}).map(([k, v]) => [k, bump(v)])),
+          history: [...x.history, { at: nowIso(), by, action: 'reverified', rev: n }].slice(-200) };
+      });
       if (imagesChanged && !created) await store.updatePost(post.id, x => ({ ...x, ...imageChangePatch(x, by) }));
       const full = Object.keys(ASSETS).every(n => store.hasAsset(post.id, n));
       post = await store.updatePost(post.id, x => ({ ...x, verifiedAt: verifiedAt || x.verifiedAt, evidence: b.evidence ? String(b.evidence).slice(0, 8000) : x.evidence, bv: Number(b.bv) || x.bv, ...(Object.keys(assets).length && full ? { coverStale: false, coverTitle: `${x.title}|${parsed.cluster}` } : {}) }));
       const l = await lint(post, await currentMd(post));
-      if (post.status === 'draft' && !l.fails.length) post = await store.updatePost(post.id, x => ({ ...x, status: 'review', history: [...x.history, { at: nowIso(), by, action: 'submit', rev: x.rev }] }));
-      await audit(req, by, created ? 'ingest.create' : 'ingest.update', { post: post.id, slug: parsed.slug, rev: post.rev, kept: !!sameText });
-      return send(req, res, created ? 201 : 200, { id: post.id, status: post.status, rev: post.rev, fails: l.fails, warns: l.warns });
+      if (['draft', 'failed'].includes(post.status) && !l.fails.length) post = await store.updatePost(post.id, x => ({ ...x, status: 'review', error: null, history: [...x.history, { at: nowIso(), by, action: 'submit', rev: x.rev }] }));
+      let auto = null;
+      if (t.scope === 'autopilot' && !l.fails.length) auto = await autopilot(req, post, b, by);
+      if (auto?.post) post = auto.post;
+      await audit(req, by, created ? 'ingest.create' : 'ingest.update', { post: post.id, slug: parsed.slug, rev: post.rev, kept: !!sameText, autopilot: auto ? (auto.note || 'scheduled') : undefined });
+      return send(req, res, created ? 201 : 200, { id: post.id, status: post.status, rev: post.rev, slot: post.slot || null, autopilot: auto ? (auto.note || 'scheduled') : 'off', fails: l.fails, warns: l.warns });
     }
   }
+  /* Autopilot: with the owner's switch on, a post sent with an autopilot token that passed every gate
+     and carries an independent fact-check is signed off by the agent and put on the calendar.
+     A person's edit still sends it back to review (saveRevision), and the owner can unschedule it. */
+  async function autopilot(req, post, b, by) {
+    const settings = await store.settings.read();
+    if (!settings.autopilot) return { note: 'off (owner switch) — waiting for review' };
+    if (post.kind === 'refresh') return { note: 'refresh posts are reviewed by a person' };
+    const fc = b.factCheck || {};
+    const summary = String(fc.summary || '').trim();
+    if (summary.length < 40 || !fc.by || !fc.at || Number.isNaN(+new Date(fc.at))) return { note: 'no independent fact-check record — waiting for review' };
+    const vp = verifyProblem(post.verifiedAt); if (vp) return { note: vp };
+    // already signed for this exact revision and on the calendar: keep it as it is
+    if (post.status === 'scheduled' && post.approvals?.some(a => a.rev === post.rev)) return { post, note: 'kept' };
+    const posts = await store.listPosts();
+    const md = await currentMd(post);
+    const tryList = [];
+    if (b.slot) tryList.push(new Date(b.slot));
+    if (post.slot) tryList.push(new Date(post.slot));
+    for (const s of nextSlots('new', new Date(Date.now() + 60 * 60e3), 80)) tryList.push(s);
+    let slot = null;
+    for (const s of tryList) { if (!(await slotProblem(post, s, posts)) && !(await lint(post, md, s.toISOString())).fails.length) { slot = s; break; } }
+    if (!slot) return { note: 'no free slot in the next 40 weeks' };
+    const at = nowIso();
+    const sign = { by, at, rev: post.rev, auto: true, factCheck: { by: String(fc.by).slice(0, 80), at: new Date(fc.at).toISOString(), summary: summary.slice(0, 4000) } };
+    const out = await store.updatePost(post.id, x => {
+      if (x.rev !== post.rev) throw err(409, 'the post changed during autopilot');
+      return { ...x, status: 'scheduled', slot: slot.toISOString(), forceNow: false, error: null,
+        approvals: [...(x.approvals || []).filter(a => a.rev === x.rev), sign],
+        checklist: Object.fromEntries(CHECKLIST.map(c => [c.id, { by, at, rev: x.rev, auto: true }])),
+        history: [...x.history, { at, by, action: 'autopilot', note: `approved by autopilot (fact-check: ${sign.factCheck.by}) and scheduled`, rev: x.rev }].slice(-200) };
+    });
+    await audit(req, by, 'post.autopilot', { post: post.id, slug: post.slug, slot: out.slot });
+    return { post: out };
+  }
+
   async function exportPosts(req, res, url) {
     {
       await agentToken(req, 'export');

@@ -23,7 +23,7 @@ const when = iso => iso ? new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Teh
 const day = iso => iso ? new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran', year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(iso)) : '—';
 const STATE_FA = { draft: 'پیش‌نویس', review: 'در انتظار بازبینی', approved: 'تأییدشده', scheduled: 'زمان‌بندی‌شده', published: 'منتشرشده', failed: 'ناموفق', archived: 'بایگانی' };
 const ROLE_FA = { owner: 'مالک', editor: 'سردبیر', reviewer: 'بازبین', writer: 'نویسنده' };
-const ACTION_FA = { submit: 'ارسال برای بازبینی', approve: 'تأیید', reject: 'برگرداندن به نویسنده', schedule: 'زمان‌بندی', unschedule: 'برداشتن از تقویم', publishNow: 'انتشار همین حالا', archive: 'بایگانی', restore: 'بازگرداندن', refresh: 'شروع به‌روزرسانی' };
+const ACTION_FA = { submit: 'ارسال برای بازبینی', approve: 'تأیید', reject: 'برگرداندن به نویسنده', schedule: 'زمان‌بندی', unschedule: 'برداشتن از تقویم', publishNow: 'انتشار همین حالا', archive: 'بایگانی', restore: 'بازگرداندن', refresh: 'شروع به‌روزرسانی', autopilot: 'تأیید و زمان‌بندی خودکار', held: 'نگه داشته شد', reverified: 'بازبینی دوبارهٔ منابع', image: 'تغییر تصویر', published: 'منتشر شد', failed: 'ناموفق', edit: 'ویرایش' };
 const pill = s => h('span', { class: `pill ${s}` }, STATE_FA[s] || s);
 function toast(text) { const t = h('div', { class: 'toast', role: 'status' }, text); document.body.append(t); setTimeout(() => t.remove(), 3800); }
 
@@ -129,8 +129,10 @@ async function boot() {
   go(VIEW);
 }
 function shell(content, counts = {}) {
-  const side = h('nav', { class: 'side', 'aria-label': 'بخش‌های پنل' }, h('div', { class: 'brand' }, 'کلاود ایران · محتوا'),
-    NAV.filter(([, , ok]) => ok(ME.can)).map(([k, label]) => h('button', { 'aria-current': VIEW === k ? 'page' : null, onclick: () => go(k) }, label, counts[k] ? h('span', { class: 'count' }, fa(counts[k])) : null)),
+  const menuBtn = h('button', { class: 'menu', 'aria-expanded': 'false', 'aria-controls': 'nav-items', onclick: () => { const open = side.classList.toggle('open'); menuBtn.setAttribute('aria-expanded', String(open)); } }, 'منو', counts.posts ? h('span', { class: 'count' }, fa(counts.posts)) : null);
+  const current = (NAV.find(([k]) => k === VIEW) || [, 'مقاله'])[1];
+  const side = h('nav', { class: 'side', 'aria-label': 'بخش‌های پنل' }, h('div', { class: 'top' }, h('div', { class: 'brand' }, 'کلاود ایران · محتوا', h('small', {}, current)), menuBtn),
+    h('div', { class: 'items', id: 'nav-items' }, NAV.filter(([, , ok]) => ok(ME.can)).map(([k, label]) => h('button', { 'aria-current': VIEW === k ? 'page' : null, onclick: () => go(k) }, label, counts[k] ? h('span', { class: 'count' }, fa(counts[k])) : null))),
     h('div', { class: 'who' }, h('b', {}, ME.user.name || ME.user.email), ROLE_FA[ME.user.role], ' · ', h('a', { href: '#', onclick: async ev => { ev.preventDefault(); await api('/logout', { method: 'POST' }).catch(() => {}); ME = null; renderLogin('خارج شدید.'); } }, 'خروج')));
   clear(app).append(h('div', { class: 'shell' }, side, h('main', { id: 'main' }, content)));
 }
@@ -160,8 +162,18 @@ async function dashboard() {
       h('div', { class: 'card stat' }, h('b', {}, fa(by('review'))), h('span', {}, 'در انتظار بازبینی')),
       h('div', { class: 'card stat' }, h('b', {}, fa(by('failed'))), h('span', {}, 'ناموفق')),
       h('div', { class: 'card stat' }, h('b', {}, fa(list.live.length)), h('span', {}, 'مقالهٔ روی سایت'))),
+    h('div', { class: `card auto ${cal.settings.autopilot ? 'on' : ''}` }, h('h2', {}, 'انتشار خودکار: ', cal.settings.autopilot ? 'روشن' : 'خاموش'),
+      h('p', { class: 'muted' }, cal.settings.autopilot
+        ? 'مقاله‌هایی که موتور محتوا با راستی‌آزمایی مستقل می‌فرستد و همهٔ گیت‌های کیفیت را رد می‌کنند، خودکار تأیید و در اولین نوبت خالی زمان‌بندی می‌شوند. هر ویرایش انسانی مقاله را به بازبینی برمی‌گرداند.'
+        : 'همهٔ مقاله‌های موتور محتوا منتظر بازبینی و تأیید در پنل می‌مانند.'),
+      ME.can.settings ? h('button', { class: `btn ${cal.settings.autopilot ? 'danger' : 'accent'}`, onclick: () => toggleAutopilot(cal.settings.autopilot, 'dashboard') }, cal.settings.autopilot ? 'خاموش کردن انتشار خودکار' : 'روشن کردن انتشار خودکار') : null),
     h('div', { class: 'card' }, h('h2', {}, 'انتشار بعدی'), next ? h('p', {}, when(next.slot), ' · ', h('a', { href: '#', onclick: e => { e.preventDefault(); go('post', next.id); } }, next.title)) : h('p', { class: 'muted' }, 'هیچ مقاله‌ای زمان‌بندی نشده است.')),
-    h('div', { class: 'card' }, h('h2', {}, 'آخرین اجرای انتشارگر'), ps ? h('p', {}, `${when(ps.at)} · ${({ idle: 'کاری نبود', published: `منتشر شد: ${ps.slug}`, failed: `ناموفق: ${ps.slug} — ${ps.reason}`, paused: 'صف متوقف بود', rebuilt: 'نسخهٔ تازه ساخته شد', error: `خطا: ${ps.reason}` })[ps.state] || ps.state}`) : h('p', { class: 'muted' }, 'هنوز اجرا نشده است.')));
+    h('div', { class: 'card' }, h('h2', {}, 'آخرین اجرای انتشارگر'), ps ? h('p', {}, `${when(ps.at)} · ${({ idle: 'کاری نبود', published: `منتشر شد: ${ps.slug}`, failed: `ناموفق: ${ps.slug} — ${ps.reason}`, paused: 'صف متوقف بود', rebuilt: 'نسخهٔ تازه ساخته شد', held: `نگه داشته شد (نیاز به بازبینی دوباره): ${ps.slug}`, skipped: `رد شد چون مقاله وسط کار عوض شد: ${ps.slug}`, error: `خطا: ${ps.reason}` })[ps.state] || ps.state}`) : h('p', { class: 'muted' }, 'هنوز اجرا نشده است.')));
+}
+
+async function toggleAutopilot(on, back) {
+  if (!confirm(on ? 'انتشار خودکار خاموش شود؟ مقاله‌های تازهٔ موتور محتوا منتظر تأیید شما می‌مانند (مقاله‌های زمان‌بندی‌شده سر جایشان می‌مانند).' : 'انتشار خودکار روشن شود؟ مقاله‌هایی که با راستی‌آزمایی مستقل می‌رسند و همهٔ گیت‌ها را رد می‌کنند، بدون تأیید دستی زمان‌بندی و منتشر می‌شوند.')) return;
+  try { await api('/settings', { method: 'POST', body: { autopilot: !on } }); toast(on ? 'انتشار خودکار خاموش شد' : 'انتشار خودکار روشن شد'); go(back); } catch (e) { if (!e.silent) toast(e.message); }
 }
 
 /* ---------- posts ---------- */
@@ -174,11 +186,11 @@ async function posts() {
     const rows = r.posts.filter(p => POST_FILTER === 'all' || p.status === POST_FILTER);
     clear(wrap).append(
       h('div', { class: 'tabs', role: 'group', 'aria-label': 'فیلتر وضعیت' }, filters.map(([k, l]) => h('button', { 'aria-pressed': POST_FILTER === k ? 'true' : 'false', onclick: () => { POST_FILTER = k; render(); } }, l, ' ', fa(k === 'all' ? r.posts.length : r.posts.filter(p => p.status === k).length)))),
-      h('div', { class: 'card tw' }, rows.length ? h('table', {}, h('thead', {}, h('tr', {}, ['عنوان', 'وضعیت', 'نوبت', 'کلمهٔ اصلی', 'نویسنده', 'آخرین تغییر'].map(t => h('th', {}, t)))),
+      h('div', { class: 'card tw' }, rows.length ? h('table', {}, h('thead', {}, h('tr', {}, ['عنوان', 'وضعیت', 'نوبت', 'کلمهٔ اصلی', 'نویسنده', 'آخرین تغییر'].map((t, i) => h('th', { class: i > 2 ? 'hide-sm' : null }, t)))),
         h('tbody', {}, rows.map(p => h('tr', { class: 'click', tabindex: 0, onclick: () => go('post', p.id), onkeydown: e => { if (e.key === 'Enter') go('post', p.id); } },
           h('td', {}, h('b', {}, p.title || p.slug), h('div', { class: 'muted en' }, p.slug), p.kind === 'refresh' ? h('div', { class: 'muted' }, 'به‌روزرسانی') : null),
           h('td', {}, pill(p.status), p.error ? h('div', { class: 'muted' }, p.error.slice(0, 120)) : null),
-          h('td', {}, p.slot ? when(p.slot) : '—'), h('td', {}, p.primary || '—'), h('td', { class: 'muted' }, p.author.replace(/^user:.*/, 'تیم').replace(/^agent:/, 'ایجنت: ').replace(/^git$/, 'مخزن')), h('td', { class: 'muted' }, day(p.updatedAt)))))) : h('p', { class: 'muted' }, 'مقاله‌ای در این وضعیت نیست.')));
+          h('td', {}, p.slot ? when(p.slot) : '—'), h('td', { class: 'hide-sm' }, p.primary || '—'), h('td', { class: 'muted hide-sm' }, p.author.replace(/^user:.*/, 'تیم').replace(/^agent:/, 'ایجنت: ').replace(/^git$/, 'مخزن')), h('td', { class: 'muted hide-sm' }, day(p.updatedAt)))))) : h('p', { class: 'muted' }, 'مقاله‌ای در این وضعیت نیست.')));
   };
   render();
   const head = h('h1', { class: 'page' }, 'مقاله‌ها', h('span', { class: 'spacer' }),
@@ -188,13 +200,13 @@ async function posts() {
 }
 
 const TEMPLATE = `---
-slug: english-kebab-slug
-title: عنوان کامل مقاله
-seoTitle: عنوان کوتاه برای گوگل (حداکثر ۵۸ نویسه)
-description: توضیح ۱۲۰ تا ۱۵۵ نویسه با کلمهٔ اصلی
-excerpt: یک جمله برای کارت مقاله
+slug:
+title:
+seoTitle:
+description:
+excerpt:
 cluster: توسعه
-keywords: کلمهٔ اصلی, کلمهٔ فرعی ۱, کلمهٔ فرعی ۲
+keywords:
 date: ${new Date().toISOString().slice(0, 10)}
 updated: ${new Date().toISOString().slice(0, 10)}
 ---
@@ -216,9 +228,56 @@ function dialog(title, body, onOk, okLabel = 'تأیید') {
   document.body.append(d); d.showModal();
   return d;
 }
+/* ---------- article fields (frontmatter) as a form ----------
+   The Markdown stays the single source of truth: every field reads and rewrites its own frontmatter line. */
+const CLUSTERS = ['مبانی', 'هزینه و توکن', 'مدل‌ها', 'مقایسه', 'توسعه', 'امنیت'];
+function fmGet(md, key) { const head = md.replace(/\r\n/g, '\n').split('\n---')[0]; const m = head.match(new RegExp(`^${key}:[ \\t]*(.*)$`, 'm')); return m ? m[1].trim() : ''; }
+function fmSet(md, key, value) {
+  const v = String(value).replace(/[\r\n]+/g, ' ').trim();
+  const text = md.replace(/\r\n/g, '\n');
+  const end = text.indexOf('\n---', 4);
+  if (!text.startsWith('---') || end < 0) return text;
+  let head = text.slice(0, end); const rest = text.slice(end);
+  const re = new RegExp(`^${key}:.*$`, 'm');
+  head = re.test(head) ? head.replace(re, `${key}: ${v}`) : `${head}\n${key}: ${v}`;
+  return head + rest;
+}
+function metaForm(ta, { readonly = false } = {}) {
+  const fields = [
+    ['title', 'عنوان مقاله (H1)', { max: 90, ph: 'مثلاً: Claude Code چیست؟ نصب، دستورها و کاربرد در تیم' }],
+    ['seoTitle', 'عنوان سئو (در نتایج گوگل)', { max: 58, ph: 'کوتاه، با کلمهٔ اصلی در ابتدا' }],
+    ['description', 'توضیحات متا', { min: 120, max: 155, area: true, ph: 'یک یا دو جمله با کلمهٔ اصلی که بگوید خواننده چه به دست می‌آورد' }],
+    ['excerpt', 'خلاصهٔ کارت مقاله', { max: 160, area: true, ph: 'یک جمله برای کارت مقاله در صفحهٔ بلاگ' }],
+    ['slug', 'نامک (آدرس؛ انگلیسی با خط تیره)', { ltr: true, max: 80, ph: 'claude-code-guide' }],
+    ['keywords', 'کلمه‌های کلیدی (اولی = کلمهٔ اصلی؛ با ویرگول جدا کنید)', { area: true, ph: 'کلمهٔ اصلی, کلمهٔ فرعی ۱, کلمهٔ فرعی ۲' }],
+  ];
+  const len = v => [...v].length;
+  const serp = h('div', { class: 'serp', 'aria-label': 'پیش‌نمایش در گوگل' });
+  const paintSerp = () => clear(serp).append(h('span', { class: 'serp-url en' }, `claudeiran.com › blog › ${fmGet(ta.value, 'slug') || '…'}`), h('b', {}, fmGet(ta.value, 'seoTitle') || fmGet(ta.value, 'title') || 'عنوان سئو'), h('p', {}, fmGet(ta.value, 'description') || 'توضیحات متا'));
+  const rows = fields.map(([key, label, o]) => {
+    const input = h(o.area ? 'textarea' : 'input', { rows: o.area ? 2 : null, dir: o.ltr ? 'ltr' : 'auto', placeholder: o.ph || null, readonly: readonly ? true : null });
+    input.value = fmGet(ta.value, key);
+    const count = h('small', { class: 'count-ok' });
+    const paint = () => {
+      if (!o.max) { const n = input.value.split(/[,،]/).map(x => x.trim()).filter(Boolean); count.textContent = n.length ? `کلمهٔ اصلی: ${n[0]} · ${fa(n.length)} کلمه` : ''; return; }
+      const n = len(input.value.trim());
+      const bad = n > o.max || (o.min && n < o.min) || !n;
+      count.className = bad ? 'count-bad' : 'count-ok';
+      count.textContent = `${fa(n)} نویسه${o.min ? ` (${fa(o.min)} تا ${fa(o.max)})` : ` (حداکثر ${fa(o.max)})`}`;
+    };
+    input.addEventListener('input', () => { ta.value = fmSet(ta.value, key, input.value); ta.dispatchEvent(new Event('input')); paint(); paintSerp(); });
+    paint();
+    return h('label', {}, h('span', { class: 'row' }, label, h('span', { class: 'spacer' }), count), input);
+  });
+  const cluster = h('select', { disabled: readonly ? true : null }, CLUSTERS.map(c => h('option', { value: c, selected: fmGet(ta.value, 'cluster') === c ? true : null }, c)));
+  cluster.addEventListener('change', () => { ta.value = fmSet(ta.value, 'cluster', cluster.value); ta.dispatchEvent(new Event('input')); });
+  paintSerp();
+  return h('div', { class: 'meta-form' }, h('h2', {}, 'پیش‌نمایش در گوگل'), serp, h('div', { class: 'grid' }, ...rows.slice(0, 4), h('div', { class: 'grid g2' }, rows[4], h('label', {}, 'خوشهٔ موضوعی', cluster)), rows[5]));
+}
+
 function newPostDialog() {
-  const ta = h('textarea', { rows: 14, dir: 'auto' }); ta.value = TEMPLATE;
-  dialog('مقالهٔ تازه', h('label', {}, 'متن کامل با frontmatter', ta), async () => { const r = await api('/posts', { method: 'POST', body: { markdown: ta.value } }); go('post', r.id); }, 'ساخت پیش‌نویس');
+  const ta = h('textarea', { hidden: true }); ta.value = TEMPLATE;
+  dialog('مقالهٔ تازه', h('div', {}, h('p', { class: 'muted' }, 'مشخصات را پر کنید؛ متن مقاله را در صفحهٔ بعد، در ویرایشگر می‌نویسید.'), metaForm(ta), ta), async () => { const r = await api('/posts', { method: 'POST', body: { markdown: ta.value } }); go('post', r.id); }, 'ساخت پیش‌نویس');
 }
 function adoptDialog(live) {
   const sel = h('select', {}, live.sort((a, b) => String(b.date).localeCompare(String(a.date))).map(p => h('option', { value: p.slug }, `${p.title} (${p.slug})`)));
@@ -274,12 +333,23 @@ async function postView(id) {
       actions.append(sel, h('button', { class: 'btn accent', onclick: () => act('schedule', { slot: sel.value }) }, ACTION_FA[a]));
     } else if (a === 'reject') {
       actions.append(h('button', { class: 'btn danger', onclick: () => { const t = h('textarea', { rows: 4 }); dialog('دلیل برگرداندن', h('label', {}, 'به نویسنده بگویید چه چیزی باید درست شود', t), async () => { await act('reject', { note: t.value }, true); }); } }, ACTION_FA[a]));
-    } else actions.append(h('button', { class: `btn ${a === 'approve' || a === 'publishNow' ? 'accent' : a === 'archive' ? 'danger' : ''}`, onclick: () => { if (a === 'publishNow' && !confirm('این مقاله همین حالا منتشر شود؟')) return; act(a, a === 'approve' ? { rev: p.rev } : {}); } }, ACTION_FA[a]));
+    } else actions.append(h('button', { class: `btn ${a === 'approve' || a === 'publishNow' ? 'accent' : a === 'archive' ? 'danger' : ''}`, onclick: () => { if (a === 'publishNow' && !confirm('این مقاله همین حالا منتشر شود؟')) return; a === 'approve' ? approve() : act(a); } }, ACTION_FA[a]));
   }
   async function act(action, extra = {}, rethrow = false) {
     if (dirty) { alertBox(new Error('اول تغییرها را ذخیره کنید.')); return; }
     try { await api(`/posts/${id}/action`, { method: 'POST', body: { action, ...extra } }); toast(`${ACTION_FA[action]}: انجام شد`); go('post', id); }
     catch (e) { if (rethrow) throw e; if (!e.silent) alertBox(e); }
+  }
+  // a one-person team: the owner may sign a text they wrote, after saying so explicitly
+  async function approve() {
+    try { await act('approve', { rev: p.rev }, true); }
+    catch (e) {
+      if (e.status === 409 && e.data?.self) {
+        if (!confirm('این متن را خودتان نوشته یا ویرایش کرده‌اید و بازبین دیگری در تیم نیست. با ادامه، بازبینی را خودتان انجام‌شده اعلام می‌کنید و این تأیید با برچسب «خودتأیید» ثبت می‌شود.')) return;
+        return act('approve', { rev: p.rev, self: true });
+      }
+      if (!e.silent) alertBox(e);
+    }
   }
   function alertBox(e) { const box = root.querySelector('.alerts'); clear(box).append(errBox(e)); box.scrollIntoView({ block: 'nearest' }); }
 
@@ -314,10 +384,11 @@ async function postView(id) {
     diffBox,
     h('ul', { class: 'list' }, p.history.slice().reverse().slice(0, 30).map(x => h('li', { class: 'muted' }, `${day(x.at)} · ${ACTION_FA[x.action] || ({ edit: 'ویرایش', published: 'منتشر شد', failed: 'ناموفق', comment: 'نظر' })[x.action] || x.action} · ${String(x.by).replace(/^user:.*/, 'تیم').replace(/^agent:/, 'ایجنت ')}${x.note ? ` · ${x.note}` : ''}`))));
 
-  const tabs = { preview: ['پیش‌نمایش', h('div', {}, frame)], seo: ['سئو و گیت‌ها', h('div', {}, lintBox, h('h2', {}, 'شاخص‌ها'), seoBox)], review: ['بازبینی', h('div', {}, verified, h('h2', {}, 'چک‌لیست استاندارد محتوا'), checklist, p.evidence ? h('div', {}, h('h2', {}, 'شواهد انتخاب موضوع'), h('p', { class: 'muted', style: null }, p.evidence)) : null)], images: ['تصاویر', assets], comments: [`نظرها (${fa(p.comments.length)})`, comments], history: ['تاریخچه', history] };
+  const tabs = { meta: ['مشخصات و سئو', metaForm(ta, { readonly: !d.canEdit })], preview: ['پیش‌نمایش', h('div', {}, frame)], seo: ['سئو و گیت‌ها', h('div', {}, lintBox, h('h2', {}, 'شاخص‌ها'), seoBox)], review: ['بازبینی', h('div', {}, verified,
+    p.approvals?.length ? h('div', {}, h('h2', {}, 'تأییدها'), h('ul', { class: 'list' }, p.approvals.map(a => h('li', {}, `${day(a.at)} · ${a.auto ? 'خودکار (موتور محتوا)' : 'تیم'} · نسخهٔ ${fa(a.rev)}${a.rev !== p.rev ? ' (نسخهٔ قدیمی‌تر)' : ''}`, a.factCheck ? h('div', { class: 'muted' }, `راستی‌آزمایی مستقل: ${a.factCheck.by} · ${day(a.factCheck.at)} — ${a.factCheck.summary.slice(0, 400)}`) : null)))) : null, h('h2', {}, 'چک‌لیست استاندارد محتوا'), checklist, p.evidence ? h('div', {}, h('h2', {}, 'شواهد انتخاب موضوع'), h('p', { class: 'muted', style: null }, p.evidence)) : null)], images: ['تصاویر', assets], comments: [`نظرها (${fa(p.comments.length)})`, comments], history: ['تاریخچه', history] };
   const paneBody = h('div', { class: 'card' });
   const tabBar = h('div', { class: 'tabs', role: 'tablist' });
-  const show = k => { [...tabBar.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k ? 'true' : 'false')); clear(paneBody).append(tabs[k][1]); };
+  const show = k => { [...tabBar.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k ? 'true' : 'false')); if (k === 'meta') tabs.meta[1] = metaForm(ta, { readonly: !d.canEdit }); /* re-read the text each time */ clear(paneBody).append(tabs[k][1]); };
   for (const [k, [label]] of Object.entries(tabs)) { const b = h('button', { 'data-k': k, onclick: () => show(k) }, label); tabBar.append(b); }
 
   root.append(...[
@@ -352,10 +423,11 @@ function diffView(a, b) {
 async function calendar() {
   const c = await api('/calendar');
   const at = s => c.scheduled.filter(p => +new Date(p.slot) === +new Date(s));
-  const slotTable = (slots, label) => h('div', { class: 'card tw' }, h('h2', {}, label), h('table', {}, h('tbody', {}, slots.map(s => h('tr', {}, h('td', {}, when(s)), h('td', {}, at(s).length ? at(s).map(p => h('div', {}, h('a', { href: '#', onclick: e => { e.preventDefault(); go('post', p.id); } }, p.title), ' ', pill(p.status))) : h('span', { class: 'muted' }, 'خالی')))))));
+  const slotTable = (slots, label) => h('div', { class: 'card tw' }, h('h2', {}, label), h('table', { class: 'cal' }, h('tbody', {}, slots.map(s => h('tr', {}, h('td', {}, when(s)), h('td', {}, at(s).length ? at(s).map(p => h('div', {}, h('a', { href: '#', onclick: e => { e.preventDefault(); go('post', p.id); } }, p.title), ' ', pill(p.status))) : h('span', { class: 'muted' }, 'خالی')))))));
   const forced = c.scheduled.filter(p => !c.slots.new.concat(c.slots.refresh).some(s => +new Date(s) === +new Date(p.slot)));
   return h('div', {},
-    h('h1', { class: 'page' }, 'تقویم انتشار', h('span', { class: 'spacer' }),
+    h('h1', { class: 'page' }, 'تقویم انتشار', h('span', { class: `pill ${c.settings.autopilot ? 'published' : 'draft'}` }, c.settings.autopilot ? 'انتشار خودکار روشن' : 'انتشار خودکار خاموش'), h('span', { class: 'spacer' }),
+      ME.can.settings ? h('button', { class: 'btn', onclick: () => toggleAutopilot(c.settings.autopilot, 'calendar') }, c.settings.autopilot ? 'خاموش کردن خودکار' : 'روشن کردن خودکار') : null,
       ME.can.pause ? h('button', { class: `btn ${c.settings.paused ? 'accent' : 'danger'}`, onclick: async () => { if (!confirm(c.settings.paused ? 'صف دوباره راه بیفتد؟' : 'صف متوقف شود؟ تا وقتی متوقف است هیچ مقاله‌ای منتشر نمی‌شود.')) return; await api('/settings', { method: 'POST', body: { paused: !c.settings.paused } }); go('calendar'); } }, c.settings.paused ? 'ادامهٔ صف' : 'توقف صف') : null),
     h('p', { class: 'muted' }, 'مقالهٔ تازه: شنبه و چهارشنبه ساعت ۱۱:۳۰ به وقت تهران. به‌روزرسانی: دوشنبه ساعت ۱۱:۳۰. حداکثر یک مقالهٔ تازه در ۲۴ ساعت و دو مقاله در هفت روز.'),
     c.settings.paused ? h('div', { class: 'msg err' }, 'صف متوقف است؛ انتشارگر هیچ مقاله‌ای را منتشر نمی‌کند.') : null,

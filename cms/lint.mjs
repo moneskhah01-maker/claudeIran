@@ -24,6 +24,49 @@ const len = s => [...String(s ?? '')].length;
 
 /* Returns { fails: [], warns: [], seo: {...}, parsed } for one Markdown source.
    ctx: { root, slug (expected), queue: [{ id, slug, primary, slot }], live: livePosts(), selfId, slot, hasAsset(name), coverStale } */
+// The shared checker speaks English (CLI); the panel shows the same messages in Persian.
+const faDigits = v => String(v).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+const FA = [
+  [/^frontmatter "(\w+)" missing$/, m => `فیلد «${m[1]}» در مشخصات مقاله خالی است`],
+  [/^slug "(.+)" ≠ file name$/, m => `نامک «${m[1]}» با نام فایل یکی نیست`],
+  [/^seoTitle (\d+) chars \(max 58\)$/, m => `عنوان سئو ${faDigits(m[1])} نویسه است (حداکثر ۵۸)`],
+  [/^description (\d+) chars \(120–155\)$/, m => `توضیحات متا ${faDigits(m[1])} نویسه است (۱۲۰ تا ۱۵۵)`],
+  [/^excerpt (\d+) chars \(max 160\)$/, m => `خلاصهٔ کارت ${faDigits(m[1])} نویسه است (حداکثر ۱۶۰)`],
+  [/^cluster "(.*)" not one of/, m => `خوشهٔ «${m[1]}» معتبر نیست`],
+  [/^only (\d+) keywords/, m => `فقط ${faDigits(m[1])} کلمهٔ کلیدی؛ کلمهٔ اصلی و دست‌کم دو کلمهٔ فرعی لازم است`],
+  [/^primary keyword "(.*)" not in title\/seoTitle$/, m => `کلمهٔ اصلی «${m[1]}» در عنوان یا عنوان سئو نیست`],
+  [/^primary keyword not in description$/, () => 'کلمهٔ اصلی در توضیحات متا نیست'],
+  [/^primary keyword not in the first 100 words$/, () => 'کلمهٔ اصلی در ۱۰۰ کلمهٔ اول متن نیست'],
+  [/^primary keyword not in any H2$/, () => 'کلمهٔ اصلی در هیچ تیتر H2 نیست'],
+  [/^primary keyword already targeted by (\S+) \(cannibalization\)$/, m => `این کلمهٔ اصلی را مقالهٔ ${m[1]} هدف گرفته است (هم‌پوشانی کلمه)`],
+  [/^article must open with a prose hook paragraph$/, () => 'مقاله باید با یک پاراگراف آغازین (قلاب) شروع شود، نه تیتر یا فهرست'],
+  [/^hook paragraph is (\d+) words/, m => `پاراگراف آغازین ${faDigits(m[1])} کلمه است (هدف: ۴۰ تا ۸۰)`],
+  [/^hook opens with a banned generic opener$/, () => 'پاراگراف آغازین با یک جملهٔ کلیشه‌ای ممنوع شروع می‌شود'],
+  [/^hook has no question or concrete scenario$/, () => 'پاراگراف آغازین پرسش یا موقعیت ملموس ندارد'],
+  [/^(\d+) content H2s \(5–9\)$/, m => `${faDigits(m[1])} تیتر H2 محتوایی دارد (۵ تا ۹)`],
+  [/^body contains an H1$/, () => 'متن تیتر H1 دارد؛ عنوان خودش H1 است'],
+  [/^no FAQ section$/, () => 'بخش «سؤالات متداول» ندارد'],
+  [/^(\d+) FAQ questions \(3–5\)$/, m => `${faDigits(m[1])} پرسش متداول دارد (۳ تا ۵)`],
+  [/^(\d+) words \(min 1200\)$/, m => `${faDigits(m[1])} کلمه (حداقل ۱۲۰۰)`],
+  [/^(\d+) words \(existing posts/, m => `${faDigits(m[1])} کلمه؛ مقاله‌های فعلی ۱۸۰۰ تا ۳۵۰۰ کلمه‌اند`],
+  [/^(\d+) distinct internal links \(min 3\)$/, m => `${faDigits(m[1])} لینک داخلی متمایز (حداقل ۳)`],
+  [/^no link to another article$/, () => 'به هیچ مقالهٔ دیگری لینک نداده است'],
+  [/^no conversion link in the body/, () => 'لینک محصول در متن نیست (/#early-access یا /services/)'],
+  [/^(\d+) product links \(max 2/, m => `${faDigits(m[1])} لینک محصول (حداکثر ۲)`],
+  [/^link to missing article (\S+)$/, m => `لینک به مقاله‌ای که وجود ندارد: ${m[1]}`],
+  [/^no link to an official source/, () => 'به هیچ منبع رسمی (مستندات Anthropic) لینک نداده است'],
+  [/^non-official external link: (.*)$/, m => `لینک بیرونی غیررسمی: ${m[1]}`],
+  [/^no other article links here yet/, () => 'هنوز مقالهٔ دیگری به این مقاله لینک نمی‌دهد (هنگام انتشار ۱ تا ۲ لینک اضافه شود)'],
+  [/^excluded intent\/term: "(.*)"$/, m => `موضوع یا عبارت ممنوع طبق استراتژی: «${m[1]}»`],
+  [/^price-like figure "(.*)"/, m => `عدد شبیه قیمت: «${m[1]}» (در مقاله‌ها قیمت نمی‌آید)`],
+  [/^no "آخرین بازبینی" date note$/, () => 'یادداشت «آخرین بازبینی» با تاریخ ندارد'],
+  [/^no independence note/, () => 'یادداشت استقلال (عدم وابستگی به Anthropic) ندارد'],
+  [/^forbidden claim/, () => 'ادعای ممنوع دربارهٔ کلاود ایران (مثلاً نمایندگی رسمی یا فعال بودن سرویس)'],
+  [/^brand named (\d+)×/, m => `نام کلاود ایران ${faDigits(m[1])} بار آمده (حداکثر ۲ بار بیرون از یادداشت)`],
+  [/^no motif for/, () => 'طرح اختصاصی کاور تعریف نشده است'],
+  [/^missing public\//, () => 'فایل تصویر کاور ساخته نشده است'],
+];
+function fa(msg) { for (const [re, f] of FA) { const m = String(msg).match(re); if (m) return f(m); } return msg; }
 export function lintPost(md, ctx) {
   const fails = [], warns = [];
   let parsed;
@@ -35,7 +78,7 @@ export function lintPost(md, ctx) {
   // build-safety: the same renderer the site uses must accept it
   try {
     const { body, faq } = splitFaq(parsed.body); renderBody(body);
-    if (!faq.length) fails.push('بخش سؤالات متداول ندارد');
+    // a missing FAQ section is reported by the shared checker
     for (const f of faq) assertSafeHtml(marked.parseInline(f.a), 'FAQ'); // the build checks FAQ answers the same way
   }
   catch (e) { fails.push(String(e.message)); }
@@ -44,7 +87,7 @@ export function lintPost(md, ctx) {
   if (!ctx.queue.every(q => q.id === ctx.selfId || q.slug !== slug)) fails.push(`مقالهٔ دیگری در صف همین نامک «${slug}» را دارد`);
   if (!ctx.allowExistingSlug && ctx.live.some(p => p.slug === slug)) fails.push(`مقاله‌ای با نامک «${slug}» همین حالا روی سایت است`);
   for (const [lvl, msg] of checkPost({ slug, fm: src.fm, body: src.body }, others, { covers: null, hasAsset: null })) {
-    if (lvl === 'FAIL') fails.push(msg); else if (lvl === 'WARN') warns.push(msg);
+    if (lvl === 'FAIL') fails.push(fa(msg)); else if (lvl === 'WARN') warns.push(fa(msg));
   }
 
   // internal links: only to posts that will already be live when this one is published

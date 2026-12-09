@@ -210,9 +210,18 @@ test('approve needs checklist, then schedule obeys slots and cadence', async () 
   const rev = (await owner(`/posts/${postId}`)).json.post.rev;
   const e2 = await owner(`/posts/${postId}`, { method: 'PUT', body: { markdown: md + '\n', rev } });
   assert.equal(e2.status, 200); assert.equal(e2.json.status, 'review');
-  // the owner edited this text: the checklist and the approval must now come from someone else
+  // the owner edited this text and is the only approver: approval needs an explicit self-approval
+  const selfAsk = await owner(`/posts/${postId}/action`, { method: 'POST', body: { action: 'approve', rev: e2.json.rev } });
+  assert.equal(selfAsk.status, 409); assert.equal(selfAsk.json.self, true);
+  // with a second approver in the team, the owner's own edit can no longer be signed by the owner
+  const rinv = await owner('/users', { method: 'POST', body: { email: 'reviewer@example.test', name: 'R', role: 'reviewer' } });
+  const rv = client(); await makeUser(rv, rinv.json.invite);
   assert.equal((await owner(`/posts/${postId}/checklist`, { method: 'POST', body: { item: 'intent', value: true } })).status, 403);
-  assert.equal((await owner(`/posts/${postId}/action`, { method: 'POST', body: { action: 'approve', rev: e2.json.rev } })).status, 403);
+  assert.equal((await owner(`/posts/${postId}/action`, { method: 'POST', body: { action: 'approve', rev: e2.json.rev, self: true } })).status, 403);
+  // the reviewer can
+  assert.equal((await rv(`/posts/${postId}/checklist`, { method: 'POST', body: { item: 'intent', value: true } })).status, 200);
+  const rid = (await owner('/users')).json.users.find(u => u.email === 'reviewer@example.test').id;
+  assert.equal((await owner(`/users/${rid}`, { method: 'PATCH', body: { disabled: true } })).status, 200);
   // a review date in the future is refused
   const fut = await fetch(BASE + '/api/cms/ingest', { method: 'POST', headers: { Authorization: `Bearer ${ingestToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ markdown: md, verifiedAt: new Date(Date.now() + 86400e3).toISOString() }) });
   assert.equal(fut.status, 422);
@@ -237,6 +246,48 @@ test('writer permissions and waitlist privacy', async () => {
   assert.equal((await w(`/posts/${created.json.id}/action`, { method: 'POST', body: { action: 'approve' } })).status, 403);
   // slug traversal is refused
   assert.notEqual((await w('/posts', { method: 'POST', body: { markdown: MD('../../etc') } })).status, 201);
+});
+
+test('autopilot: only with the owner switch, an autopilot token and a fact-check record', async () => {
+  const tok = (await cli('token', '--scope', 'autopilot', '--name', 'engine-auto', '--days', '5')).trim();
+  assert.match(tok, /^ci_auto_/);
+  const assets = {
+    'cover.webp': readFileSync(path.join(ROOT, 'public', 'img', 'blog', 'n8n-claude.webp')).toString('base64'),
+    'cover-800.webp': readFileSync(path.join(ROOT, 'public', 'img', 'blog', 'n8n-claude-800.webp')).toString('base64'),
+    'og.jpg': readFileSync(path.join(ROOT, 'public', 'og', 'n8n-claude.jpg')).toString('base64'),
+  };
+  const MDk = (slug, word) => readFileSync(path.join(ROOT, 'content', 'blog', 'n8n-claude.md'), 'utf8').split('n8n').join(word).replace(/^slug: .*$/m, 'slug: ' + slug);
+  const factCheck = { by: 'fact-checker-b', at: new Date().toISOString(), summary: 'Every claim re-read on the official docs today; two fixes applied, links resolve.' };
+  const send = body => fetch(BASE + '/api/cms/ingest', { method: 'POST', headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ assets, verifiedAt: new Date().toISOString(), ...body }) }).then(async r => ({ status: r.status, json: await r.json() }));
+  // switch off: lands in review
+  const off = await send({ markdown: MDk('cms-auto-one', 'zapier'), factCheck });
+  assert.equal(off.status, 201, JSON.stringify(off.json)); assert.equal(off.json.status, 'review', JSON.stringify(off.json.fails)); assert.match(off.json.autopilot, /off/);
+  // only the owner turns it on
+  assert.equal((await owner('/settings', { method: 'POST', body: { autopilot: true } })).status, 200);
+  // no fact-check record: stays in review
+  const nofc = await send({ markdown: MDk('cms-auto-two', 'pipedream') });
+  assert.equal(nofc.json.status, 'review'); assert.match(nofc.json.autopilot, /fact-check/);
+  // with the record: signed off and on the calendar, in a canonical slot
+  const on = await send({ markdown: MDk('cms-auto-one', 'zapier'), factCheck });
+  assert.equal(on.json.status, 'scheduled', JSON.stringify(on.json));
+  assert.ok(isSlot('new', on.json.slot));
+  const d = (await owner(`/posts/${on.json.id}`)).json.post;
+  assert.ok(d.approvals.some(a => a.auto && a.rev === d.rev && a.factCheck.by === 'fact-checker-b'));
+  // a second one goes to a different slot that respects the cadence
+  const two = await send({ markdown: MDk('cms-auto-two', 'pipedream'), factCheck });
+  assert.equal(two.json.status, 'scheduled'); assert.notEqual(two.json.slot, on.json.slot);
+  assert.equal(cadenceProblem(two.json.slot, [on.json.slot]), '');
+  // re-verification that only moves the review date keeps the slot and the sign-off
+  const md2 = MDk('cms-auto-one', 'zapier').replace(/(آخرین بازبینی\s*\()[^)]*\)/, '$1۲۵ آذر ۱۴۰۵)');
+  assert.notEqual(md2, MDk('cms-auto-one', 'zapier'));
+  const again = await send({ markdown: md2, factCheck });
+  assert.equal(again.json.status, 'scheduled'); assert.equal(again.json.slot, on.json.slot);
+  // a person's edit sends it back to review, autopilot does not re-approve it
+  const cur = (await owner(`/posts/${on.json.id}`)).json;
+  const e = await owner(`/posts/${on.json.id}`, { method: 'PUT', body: { markdown: cur.markdown + '\n', rev: cur.post.rev } });
+  assert.equal(e.json.status, 'review');
+  // an ingest token (not autopilot) never schedules
+  assert.equal((await owner('/settings', { method: 'POST', body: { autopilot: false } })).status, 200);
 });
 
 test('preview is sandboxed HTML without scripts', async () => {

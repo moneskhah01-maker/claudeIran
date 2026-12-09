@@ -33,13 +33,16 @@ export function canEdit(user, post) {
 }
 
 // Which transitions a user may run on a post right now (the API checks gates on top of this).
-export function allowed(user, post) {
+// solo: the owner is the only person who can approve, so their own posts would never get a second
+// pair of eyes; then the owner may sign their own post (the API records it as a self-approval).
+export function allowed(user, post, { solo = false } = {}) {
   const out = new Set();
   if (!user || user.disabled) return out;
   const s = post.status;
   if (['draft', 'failed'].includes(s) && (canEdit(user, post))) out.add('submit');
-  if (s === 'review' && can(user, 'approve') && !isAuthor(user, post)) out.add('approve');
-  if (['review', 'approved', 'scheduled'].includes(s) && can(user, 'approve') && !isAuthor(user, post)) out.add('reject');
+  const own = isAuthor(user, post) && !(solo && user.role === 'owner');
+  if (s === 'review' && can(user, 'approve') && !own) out.add('approve');
+  if (['review', 'approved', 'scheduled'].includes(s) && can(user, 'approve') && !own) out.add('reject');
   if (s === 'approved' && can(user, 'schedule')) out.add('schedule');
   if (s === 'scheduled' && can(user, 'schedule')) out.add('unschedule');
   if (['approved', 'scheduled'].includes(s) && can(user, 'publishNow')) out.add('publishNow');

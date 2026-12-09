@@ -29,9 +29,9 @@ if (cmd === 'owner-invite') {
   await store.audit({ actor: 'cli', action: 'owner.invite', email });
   console.log(`https://${HOST}/setup#${invite}`);
 } else if (cmd === 'token') {
-  const scope = arg('scope'); if (!['ingest', 'export'].includes(scope)) { console.error('--scope ingest|export'); process.exit(1); }
+  const scope = arg('scope'); if (!['ingest', 'autopilot', 'export'].includes(scope)) { console.error('--scope ingest|autopilot|export'); process.exit(1); }
   const days = Math.min(Math.max(Number(arg('days')) || 90, 1), 365);
-  const token = newToken(scope === 'ingest' ? 'ci_ing' : 'ci_exp');
+  const token = newToken(scope === 'export' ? 'ci_exp' : scope === 'autopilot' ? 'ci_auto' : 'ci_ing');
   await store.tokens.update(list => { list.push({ id: newId(6), name: String(arg('name') || scope).slice(0, 60), scope, created: nowIso(), expires: new Date(Date.now() + days * 86400e3).toISOString(), revoked: false, hash: tokenHash(token), lastUsed: null }); return list; });
   await store.audit({ actor: 'cli', action: 'token.create', scope });
   console.log(token);
