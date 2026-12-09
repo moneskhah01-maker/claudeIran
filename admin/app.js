@@ -239,7 +239,7 @@ function fmSet(md, key, value) {
   if (!text.startsWith('---') || end < 0) return text;
   let head = text.slice(0, end); const rest = text.slice(end);
   const re = new RegExp(`^${key}:.*$`, 'm');
-  head = re.test(head) ? head.replace(re, `${key}: ${v}`) : `${head}\n${key}: ${v}`;
+  head = re.test(head) ? head.replace(re, () => `${key}: ${v}`) : `${head}\n${key}: ${v}`;
   return head + rest;
 }
 function metaForm(ta, { readonly = false } = {}) {
@@ -455,13 +455,14 @@ async function users() {
 async function tokens() {
   const r = await api('/tokens');
   const code = h('input', { dir: 'ltr', inputmode: 'numeric', maxlength: 6, autocomplete: 'one-time-code' });
-  const name = h('input', { value: 'content-engine' }), scope = h('select', {}, h('option', { value: 'ingest' }, 'ارسال پیش‌نویس (ingest)'), h('option', { value: 'export' }, 'خواندن مقاله‌های منتشرشده (export)')), days = h('input', { type: 'number', min: 1, max: 365, value: 120 });
+  const pw = h('input', { type: 'password', dir: 'ltr', autocomplete: 'current-password' });
+  const name = h('input', { value: 'content-engine' }), scope = h('select', {}, h('option', { value: 'ingest' }, 'ارسال پیش‌نویس (ingest)'), h('option', { value: 'autopilot' }, 'انتشار خودکار (autopilot: ارسال، تأیید خودکار، صف بازبینی)'), h('option', { value: 'export' }, 'خواندن مقاله‌های منتشرشده (export)')), days = h('input', { type: 'number', min: 1, max: 365, value: 120 });
   const out = h('div');
   return h('div', {}, h('h1', { class: 'page' }, 'توکن‌های ایجنت'),
     h('p', { class: 'muted' }, 'ایجنت تولید محتوا با توکن ingest فقط می‌تواند پیش‌نویس بفرستد؛ تأیید و انتشار همیشه کار تیم است.'),
     h('div', { class: 'card tw' }, h('table', {}, h('thead', {}, h('tr', {}, ['نام', 'دامنه', 'ساخته‌شده', 'انقضا', 'آخرین استفاده', ''].map(t => h('th', {}, t)))), h('tbody', {}, r.tokens.map(t => h('tr', {}, h('td', {}, t.name), h('td', {}, t.scope), h('td', {}, day(t.created)), h('td', {}, day(t.expires)), h('td', {}, day(t.lastUsed)), h('td', {}, t.revoked ? 'باطل‌شده' : h('button', { class: 'btn danger', onclick: async () => { if (!confirm('این توکن باطل شود؟')) return; await api(`/tokens/${t.id}`, { method: 'DELETE' }); go('tokens'); } }, 'ابطال'))))))),
-    h('div', { class: 'card' }, h('h2', {}, 'توکن تازه'), out, h('div', { class: 'grid g3' }, h('label', {}, 'نام', name), h('label', {}, 'دامنه', scope), h('label', {}, 'اعتبار (روز)', days), ME.totp ? h('label', {}, 'کد دومرحله‌ای', code) : null),
-      h('button', { class: 'btn primary', onclick: async () => { try { const x = await api('/tokens', { method: 'POST', body: { name: name.value, scope: scope.value, days: Number(days.value), code: code.value } }); clear(out).append(h('div', { class: 'msg ok' }, 'توکن فقط همین یک بار نشان داده می‌شود:', h('div', { class: 'secret' }, x.token))); } catch (e) { if (!e.silent) clear(out).append(errBox(e)); } } }, 'ساخت توکن')));
+    h('div', { class: 'card' }, h('h2', {}, 'توکن تازه'), out, h('div', { class: 'grid g3' }, h('label', {}, 'نام', name), h('label', {}, 'دامنه', scope), h('label', {}, 'اعتبار (روز)', days), ME.totp ? h('label', {}, 'کد دومرحله‌ای', code) : h('label', {}, 'رمز عبور شما (برای تأیید)', pw)),
+      h('button', { class: 'btn primary', onclick: async () => { try { const x = await api('/tokens', { method: 'POST', body: { name: name.value, scope: scope.value, days: Number(days.value), code: code.value, password: pw.value } }); clear(out).append(h('div', { class: 'msg ok' }, 'توکن فقط همین یک بار نشان داده می‌شود:', h('div', { class: 'secret' }, x.token))); } catch (e) { if (!e.silent) clear(out).append(errBox(e)); } } }, 'ساخت توکن')));
 }
 async function waitlist() {
   const r = await api('/waitlist');

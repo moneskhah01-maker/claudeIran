@@ -290,6 +290,19 @@ test('autopilot: only with the owner switch, an autopilot token and a fact-check
   const q = await fetch(BASE + '/api/cms/queue?days=60', { headers: { Authorization: `Bearer ${tok}` } }).then(r => r.json());
   assert.ok(q.posts.some(x => x.slug === 'cms-auto-two' && x.markdown.includes('slug: cms-auto-two') && x.slot === two.json.slot));
   assert.equal((await fetch(BASE + '/api/cms/queue', { headers: { Authorization: `Bearer ${ingestToken}` } })).status, 401);
+  // a text change hidden inside the review-date note is a text change (needs a new sign-off)
+  const sneaky = MDk('cms-auto-two', 'pipedream').replace(/(آخرین بازبینی\s*\()[^)]*\)/, '$1۲۵ آذر ۱۴۰۵.\n\n## تیتر تازه\n\nادعای تازه)');
+  assert.notEqual(sneaky, MDk('cms-auto-two', 'pipedream'));
+  await send({ markdown: sneaky, factCheck });
+  const afterSneak = (await owner(`/posts/${two.json.id}`)).json.post;
+  assert.ok(!afterSneak.history.some(hh => hh.action === 'reverified' && hh.rev === afterSneak.rev), 'not treated as date-only');
+  // the person's edit above: the engine can no longer overwrite cms-auto-one, and autopilot leaves it alone
+  const over = await send({ markdown: MDk('cms-auto-one', 'zapier').replace('workflow', 'workflow!'), factCheck });
+  assert.equal(over.status, 409);
+  // an archived slug is not re-created by the engine
+  await owner(`/posts/${two.json.id}/action`, { method: 'POST', body: { action: 'archive' } });
+  const arch = await send({ markdown: MDk('cms-auto-two', 'pipedream'), factCheck });
+  assert.equal(arch.status, 409);
   // an ingest token (not autopilot) never schedules
   assert.equal((await owner('/settings', { method: 'POST', body: { autopilot: false } })).status, 200);
 });

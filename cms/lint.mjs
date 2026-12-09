@@ -78,7 +78,8 @@ export function lintPost(md, ctx) {
   // build-safety: the same renderer the site uses must accept it
   try {
     const { body, faq } = splitFaq(parsed.body); renderBody(body);
-    // a missing FAQ section is reported by the shared checker
+    // the site builds the FAQ block and schema only from a heading it recognises
+    if (!faq.length) fails.push('سایت بخش سؤالات متداول را تشخیص نمی‌دهد؛ تیتر باید دقیقاً «## سؤالات متداول» باشد و پرسش‌ها با ###');
     for (const f of faq) assertSafeHtml(marked.parseInline(f.a), 'FAQ'); // the build checks FAQ answers the same way
   }
   catch (e) { fails.push(String(e.message)); }

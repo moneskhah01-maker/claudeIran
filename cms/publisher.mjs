@@ -30,7 +30,7 @@ const DEPS = process.env.CI_DEPS || path.join(BASE, 'deps', 'node_modules');
 const HEALTH = process.env.CI_HEALTH || 'http://127.0.0.1:3600';
 const HOST = process.env.CI_HOST || 'claudeiran.com';
 const KEEP = 4;
-const NOTE_DATE = /(آخرین بازبینی\s*\()([^)]*)(\))/;
+const NOTE_DATE = /(آخرین بازبینی\s*\()([۰-۹0-9]{1,2} [\u0600-\u06FF\u200c]{2,10} [۰-۹0-9]{4})(\))/;
 const SKIP_COPY = new Set(['dist', 'data', 'node_modules', '.git', 'blog', 'services', '404.html']);
 
 const store = createStore(DATA);

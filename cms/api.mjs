@@ -15,7 +15,11 @@ const IDLE_MS = 60 * 60e3, ABS_MS = 12 * 60 * 60e3, TICKET_MS = 5 * 60e3, INVITE
 const MD_MAX = 200 * 1024;
 // posts published before the panel took over the calendar do not count toward the 2-per-week cadence
 const CADENCE_SINCE = process.env.CMS_CADENCE_SINCE || '2026-12-10';
-const NOTE_DATE = /(آخرین بازبینی\s*\()([^)]*)(\))/;
+// The "last reviewed" note: exactly a Persian date inside the parentheses, nothing else.
+const NOTE_DATE = /(آخرین بازبینی\s*\()([۰-۹0-9]{1,2} [\u0600-\u06FF\u200c]{2,10} [۰-۹0-9]{4})(\))/;
+const NOTE_DATE_G = new RegExp(NOTE_DATE.source, 'g');
+// the text with its single review-date note blanked, or null when there is not exactly one note
+const withoutNoteDate = md => ((md.match(NOTE_DATE_G) || []).length === 1 ? md.replace(NOTE_DATE, '$1$3') : null);
 
 const err = (code, message, extra) => Object.assign(new Error(message), { code, extra });
 
@@ -152,7 +156,7 @@ export function createCms({ root, dataDir, adminHost, send }) {
   // true when nobody but this owner can approve (one-person team)
   async function soloOwner(user) {
     if (user.role !== 'owner') return false;
-    return !(await store.users.read()).some(u => u.id !== user.id && !u.disabled && u.passwordHash && can(u, 'approve'));
+    return !(await store.users.read()).some(u => u.id !== user.id && !u.disabled && can(u, 'approve') && (u.passwordHash || (u.inviteHash && u.inviteExp > Date.now())));
   }
 
   async function transition(req, user, p, action, b) {
@@ -420,7 +424,11 @@ export function createCms({ root, dataDir, adminHost, send }) {
       }
       if (m === 'POST' && sub === 'action') {
         const b = await body(req, 8192);
-        const out = await transition(req, user, post, String(b.action || ''), b);
+        const action = String(b.action || '');
+        // actions that take a calendar slot run under the same lock as the engine's ingest
+        const out = ['schedule', 'publishNow'].includes(action)
+          ? await withLock('slugs', async () => transition(req, user, await store.getPost(id), action, b))
+          : await transition(req, user, post, action, b);
         return json(200, { post: summary(out) });
       }
       if (m === 'POST' && sub === 'comments') {
@@ -558,8 +566,8 @@ export function createCms({ root, dataDir, adminHost, send }) {
   }
 
   // A fresh TOTP code for sensitive actions; consumed inside the users lock (no replay).
-  async function requireTotp(user, code) {
-    if (!TOTP) return;
+  async function requireTotp(user, code, password) {
+    if (!TOTP) { if (!(await verifyPassword(String(password || ''), user.passwordHash))) throw err(401, 'رمز عبور درست نیست'); return; }
     let ok = false;
     await store.users.update(list => { const u = list.find(x => x.id === user.id); const s = u?.totpSecret ? checkTotp(unseal(u.totpSecret), String(code || ''), u.totpLastStep ?? -1) : -1; if (s >= 0) { u.totpLastStep = s; ok = true; } return list; });
     if (!ok) throw err(401, 'کد دومرحله‌ای درست نیست');
@@ -572,7 +580,7 @@ export function createCms({ root, dataDir, adminHost, send }) {
     if (m === 'POST' && p === '/tokens') {
       const b = await body(req, 2048);
       const scope = ['ingest', 'autopilot', 'export'].includes(b.scope) ? b.scope : null; if (!scope) throw err(400, 'دامنهٔ توکن نامعتبر');
-      await requireTotp(user, b.code);
+      await requireTotp(user, b.code, b.password);
       const days = Math.min(Math.max(Number(b.days) || 90, 1), 365);
       const token = newToken(scope === 'export' ? 'ci_exp' : scope === 'autopilot' ? 'ci_auto' : 'ci_ing');
       const t = { id: newId(6), name: String(b.name || scope).slice(0, 60), scope, created: nowIso(), expires: new Date(Date.now() + days * 86400e3).toISOString(), revoked: false, hash: tokenHash(token), lastUsed: null };
@@ -637,13 +645,18 @@ export function createCms({ root, dataDir, adminHost, send }) {
       const by = `agent:${t.name}`;
       const posts = await store.listPosts();
       let post = posts.find(x => x.slug === parsed.slug && x.status !== 'archived');
+      if (!post && posts.some(x => x.slug === parsed.slug && x.status === 'archived')) throw err(409, 'this slug was archived in the panel; a person has to restore it');
       if (post && (post.status === 'published' || post.liveRev) && post.kind !== 'refresh') throw err(409, 'this slug is live; send a refresh instead');
       if (!post && getLive().some(x => x.slug === parsed.slug)) throw err(409, 'this slug is already live on the site');
       let created = false;
       if (!post) { post = await store.createPost({ slug: parsed.slug, title: parsed.title, primary: parsed.keywords[0] || '', status: 'draft', kind: 'new', author: by, bv: Number(b.bv) || null, evidence: String(b.evidence || '').slice(0, 8000) }); created = true; }
       // a re-verification that only changes the "last reviewed" date keeps the approval
       const before = post.rev ? await store.readRev(post.id, post.rev) : '';
-      const sameText = before && before.replace(NOTE_DATE, '$1$3') === md.replace(NOTE_DATE, '$1$3');
+      const nb = before ? withoutNoteDate(before) : null;
+      const sameText = !!before && nb !== null && nb === withoutNoteDate(md);
+      // a person's work in the panel is never overwritten by the engine
+      const humanEdited = (post.history || []).some(hh => String(hh.by).startsWith('user:') && hh.action === 'edit');
+      if (!created && humanEdited && !sameText && before !== md) throw err(409, 'a person edited this post in the panel; the engine cannot overwrite it');
       let imagesChanged = false;
       for (const [name, buf] of Object.entries(assets)) {
         let old = null; try { old = await readFile(store.assetPath(post.id, name)); } catch {}
@@ -661,7 +674,9 @@ export function createCms({ root, dataDir, adminHost, send }) {
       const full = Object.keys(ASSETS).every(n => store.hasAsset(post.id, n));
       post = await store.updatePost(post.id, x => ({ ...x, verifiedAt: verifiedAt || x.verifiedAt, evidence: b.evidence ? String(b.evidence).slice(0, 8000) : x.evidence, bv: Number(b.bv) || x.bv, ...(Object.keys(assets).length && full ? { coverStale: false, coverTitle: `${x.title}|${parsed.cluster}` } : {}) }));
       const l = await lint(post, await currentMd(post));
-      if (['draft', 'failed'].includes(post.status) && !l.fails.length) post = await store.updatePost(post.id, x => ({ ...x, status: 'review', error: null, history: [...x.history, { at: nowIso(), by, action: 'submit', rev: x.rev }] }));
+      const lastHuman = [...(post.history || [])].reverse().find(hh => String(hh.by).startsWith('user:'));
+      const rejectedAsIs = post.status === 'draft' && lastHuman?.action === 'reject' && sameText;
+      if (['draft', 'failed'].includes(post.status) && !l.fails.length && !rejectedAsIs) post = await store.updatePost(post.id, x => ({ ...x, status: 'review', error: null, history: [...x.history, { at: nowIso(), by, action: 'submit', rev: x.rev }] }));
       let auto = null;
       if (t.scope === 'autopilot' && !l.fails.length) auto = await autopilot(req, post, b, by);
       if (auto?.post) post = auto.post;
@@ -675,6 +690,10 @@ export function createCms({ root, dataDir, adminHost, send }) {
   async function autopilot(req, post, b, by) {
     const settings = await store.settings.read();
     if (!settings.autopilot) return { note: 'off (owner switch) — waiting for review' };
+    // autopilot only signs the engine's own posts, and never one a person has acted on
+    if (!String(post.author).startsWith('agent:')) return { note: 'not an engine post — waiting for review' };
+    const PERSON_ACTS = ['edit', 'reject', 'unschedule', 'archive', 'restore', 'refresh', 'image', 'approve', 'schedule', 'publishNow'];
+    if ((post.history || []).some(hh => String(hh.by).startsWith('user:') && PERSON_ACTS.includes(hh.action))) return { note: 'a person has acted on this post — the panel decides' };
     if (post.kind === 'refresh') return { note: 'refresh posts are reviewed by a person' };
     const fc = b.factCheck || {};
     const summary = String(fc.summary || '').trim();
@@ -685,7 +704,7 @@ export function createCms({ root, dataDir, adminHost, send }) {
     const posts = await store.listPosts();
     const md = await currentMd(post);
     const tryList = [];
-    if (b.slot) tryList.push(new Date(b.slot));
+    if (b.slot && +new Date(b.slot) > Date.now() + 60 * 60e3) tryList.push(new Date(b.slot));
     if (post.slot) tryList.push(new Date(post.slot));
     for (const s of nextSlots('new', new Date(Date.now() + 60 * 60e3), 80)) tryList.push(s);
     let slot = null;
@@ -694,7 +713,7 @@ export function createCms({ root, dataDir, adminHost, send }) {
     const at = nowIso();
     const sign = { by, at, rev: post.rev, auto: true, factCheck: { by: String(fc.by).slice(0, 80), at: new Date(fc.at).toISOString(), summary: summary.slice(0, 4000) } };
     const out = await store.updatePost(post.id, x => {
-      if (x.rev !== post.rev) throw err(409, 'the post changed during autopilot');
+      if (x.rev !== post.rev || x.status !== post.status || (x.approvals || []).length !== (post.approvals || []).length || (x.history || []).length !== (post.history || []).length) throw err(409, 'the post changed during autopilot');
       return { ...x, status: 'scheduled', slot: slot.toISOString(), forceNow: false, error: null,
         approvals: [...(x.approvals || []).filter(a => a.rev === x.rev), sign],
         checklist: Object.fromEntries(CHECKLIST.map(c => [c.id, { by, at, rev: x.rev, auto: true }])),
