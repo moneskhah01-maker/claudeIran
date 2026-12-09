@@ -36,6 +36,11 @@ if (cmd === 'owner-invite') {
   await store.tokens.update(list => { list.push({ id: newId(6), name: String(arg('name') || scope).slice(0, 60), scope, created: nowIso(), expires: new Date(Date.now() + days * 86400e3).toISOString(), revoked: false, hash: tokenHash(token), lastUsed: null }); return list; });
   await store.audit({ actor: 'cli', action: 'token.create', scope });
   console.log(token);
+} else if (cmd === 'token-revoke') {
+  const name = arg('name'); if (!name) { console.error('--name required'); process.exit(1); }
+  let n = 0; await store.tokens.update(list => { for (const t of list) if (t.name === name && !t.revoked) { t.revoked = true; n++; } return list; });
+  await store.audit({ actor: 'cli', action: 'token.revoke', name, count: n });
+  console.log('revoked', n);
 } else if (cmd === 'autopilot') {
   const v = rest[0];
   if (v === 'on' || v === 'off') { await store.settings.update(x => ({ ...x, autopilot: v === 'on', autopilotBy: 'cli', autopilotAt: nowIso() })); await store.audit({ actor: 'cli', action: v === 'on' ? 'autopilot.on' : 'autopilot.off' }); }
@@ -43,6 +48,6 @@ if (cmd === 'owner-invite') {
 } else if (cmd === 'users') {
   for (const u of await store.users.read()) console.log(u.role.padEnd(9), u.email, u.passwordHash ? 'active' : 'invite pending', u.disabled ? 'DISABLED' : '');
 } else {
-  console.error('usage: cli.mjs owner-invite --email E [--name N] | token --scope ingest|export [--name N] [--days D] | autopilot on|off|status | users');
+  console.error('usage: cli.mjs owner-invite --email E [--name N] | token --scope ingest|export [--name N] [--days D] | token-revoke --name N | autopilot on|off|status | users');
   process.exit(1);
 }
