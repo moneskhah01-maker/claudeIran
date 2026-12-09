@@ -1,6 +1,6 @@
 # Publish, verify, log
 
-Run from `D:\webpages\claudeIran-blog` in Git Bash, after check.mjs and the strict build passed.
+Run from `E:\VeeJay\claudeIran-blog` (main PC; `D:\webpages\claudeIran-blog` elsewhere) in Git Bash, after check.mjs and the strict build passed.
 
 ## 1. Commit and merge
 
@@ -43,6 +43,8 @@ and look at the hero, cover, code blocks and FAQ at desktop and phone width.
 
 In Claude in Chrome open Search Console → URL inspection for `https://claudeiran.com/blog/<slug>/`
 → "Request indexing". If Chrome is unavailable, log "indexing not requested" for the owner.
+Typing a URL that starts with `/` in that box can open a browser-extension command popup; press Escape
+before clicking "Request indexing". A refresh run requests indexing for each refreshed URL.
 
 ## 5. Log
 

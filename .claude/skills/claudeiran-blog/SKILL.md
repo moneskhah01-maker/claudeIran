@@ -1,14 +1,16 @@
 ---
 name: claudeiran-blog
-description: Research, write, illustrate, check and publish ONE new Persian article on the claudeiran.com blog twice a week (Saturday and Wednesday 09:30 Tehran), and on Monday refreshes up to two existing pages that Search Console shows in striking distance. Picks the topic from real demand (Search Console, Google Trends Iran, Google Autocomplete gl=ir/hl=fa, fresh Claude news), writes it in the house style with a strong hook and full on-page SEO, renders its cover with tools/covers.mjs, passes tools/blog/check.mjs and the strict build, then commits, deploys and requests indexing. Use when a scheduled run or the owner asks for a ClaudeIran blog post, the ClaudeIran content calendar, or the blog's keyword research. Not for mouneskhah.com or arc360.agency (the seo-engine skill), and never for editing what an existing post says.
+description: Research, write, illustrate, check and publish ONE new Persian article on the claudeiran.com blog twice a week (Saturday and Wednesday), and on Monday refreshes up to two existing pages that Search Console shows in striking distance. Picks the topic from real demand (Search Console, Google Trends Iran, Google Autocomplete gl=ir/hl=fa, fresh Claude news), writes it in the house style with a strong hook and full on-page SEO, renders its cover with tools/covers.mjs, passes tools/blog/check.mjs and the strict build, then commits, deploys and requests indexing. Use when a scheduled run or the owner asks for a ClaudeIran blog post, the ClaudeIran content calendar, or the blog's keyword research. Not for mouneskhah.com or arc360.agency (the seo-engine skill), and never for editing what an existing post says.
 ---
 
 # ClaudeIran blog engine
 
 One run = one new article on https://claudeiran.com/blog/, from research to a verified live page.
 The site is the repo `moneskhah01-maker/claudeIran` (Vite static site, Persian, RTL). Working copy for
-runs: `D:\webpages\claudeIran-blog` (a git worktree; the main clone is `D:\webpages\claudeIran-fresh`,
-never touch its uncommitted work).
+runs: `E:\VeeJay\claudeIran-blog` on the owner's main PC (a git worktree of `E:\VeeJay\claudeIran`; never
+touch the main clone's uncommitted work). On another machine the worktree is `D:\webpages\claudeIran-blog`.
+The main PC runs this engine unattended (scheduled task `claudeiran-blog`, 11:30 Tehran) and is the only
+place that can deploy; a run elsewhere ends at READY_NOT_DEPLOYED and the next main-PC run deploys it.
 
 Read before writing anything:
 - `docs/seo/article-format.md` — frontmatter, body format, honesty rules (binding)
@@ -24,7 +26,7 @@ Read before writing anything:
 
 ## Cadence (revised 2026-12-09, owner request + SEO audit)
 
-**Saturday and Wednesday 09:30 Asia/Tehran: one new article each. Monday 09:30: refresh day, no new article.**
+**Saturday and Wednesday (11:30 Tehran on the main PC): one new article each. Monday: refresh day, no new article.**
 Max 2 scheduled new posts per rolling 7 days, max 1 per 24 h. Saturday is the "reach" slot (BV 3 allowed:
 the Claude Code ecosystem, which has the largest demand in Iran); Wednesday is the "value" slot (BV >= 4:
 building, integrating and budgeting with the Claude API). Why fewer new posts than before: 16 posts in the
@@ -32,6 +34,12 @@ first 16 days, flat site impressions, no backlinks yet and the pre-announced Dec
 per page now matters more than count (content-calendar-2026-12.md §1, which also holds the stop rule).
 Saturday opens the Iranian work week and Wednesday is the last full working day; no runs Thursday/Friday.
 Extra posts the owner asks for directly are outside these limits.
+
+**One run per slot:** before anything else, `git fetch` and read the last lines of `log.md` on `origin/main`.
+If a new post was already PUBLISHED or READY_NOT_DEPLOYED in the last 24 h, or a REFRESHED or SKIPPED line
+for today exists, stop with `SKIPPED slot already filled` (other runs of this engine may exist; log that
+line only if none exists for today). If an earlier post is READY_NOT_DEPLOYED and this machine can deploy,
+deploy it first, verify it live and request its indexing.
 
 A run that starts late (PC was off) still runs that day if it is before 20:00 Tehran; otherwise it logs
 `SKIPPED late` and the next slot takes over. Never publish two posts to catch up.
@@ -44,7 +52,7 @@ indexing; log `REFRESHED <slug> — <what was added and why>`.
 
 ## The run
 
-0. **Preflight.** `cd D:\webpages\claudeIran-blog`; `git status` must be clean (otherwise stop:
+0. **Preflight.** `cd E:\VeeJay\claudeIran-blog` (or `D:\webpages\claudeIran-blog` elsewhere); `git status` must be clean (otherwise stop:
    `BLOCKED dirty worktree`). `git fetch` and `git switch -C blog/<date> origin/main`. `npm ci` if
    `node_modules` is missing. Check the 7-day/24-h limits against `log.md`.
 1. **Research** (references/research.md): Search Console (last 28 days), Autocomplete (`node
