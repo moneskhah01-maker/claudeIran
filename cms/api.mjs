@@ -212,7 +212,7 @@ export function createCms({ root, dataDir, adminHost, send }) {
     const json = (code, v) => send(req, res, code, v);
 
     // agent endpoints (bearer token)
-    if (p === '/ingest' || p === '/export') return agentRoute(req, res, p, url);
+    if (p === '/ingest' || p === '/export' || p === '/queue') return agentRoute(req, res, p, url);
 
     // public auth endpoints
     if (m === 'POST' && p === '/login') {
@@ -620,6 +620,16 @@ export function createCms({ root, dataDir, adminHost, send }) {
       return withLock('slugs', () => ingestOne(req, res, t, b, md, parsed, assets, verifiedAt));
     }
     if (p === '/export' && req.method === 'GET') return exportPosts(req, res, url);
+    // the re-verification agent: posts going live in the next ?days (default 14) whose facts need a fresh check
+    if (p === '/queue' && req.method === 'GET') {
+      await agentToken(req, 'autopilot');
+      const days = Math.min(Math.max(Number(url.searchParams.get('days')) || 14, 1), 60);
+      const until = Date.now() + days * 86400e3;
+      const list = (await store.listPosts()).filter(x => ['scheduled', 'approved'].includes(x.status) && x.kind !== 'refresh' && (!x.slot || +new Date(x.slot) <= until)).sort((a, b) => String(a.slot || '9').localeCompare(String(b.slot || '9')));
+      const out = [];
+      for (const x of list) out.push({ slug: x.slug, status: x.status, slot: x.slot || null, verifiedAt: x.verifiedAt || null, rev: x.rev, error: x.error || null, markdown: await store.readRev(x.id, x.rev) });
+      return send(req, res, 200, { now: nowIso(), days, posts: out });
+    }
     throw err(404, 'not found');
   }
   async function ingestOne(req, res, t, b, md, parsed, assets, verifiedAt) {

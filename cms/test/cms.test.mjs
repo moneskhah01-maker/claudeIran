@@ -286,6 +286,10 @@ test('autopilot: only with the owner switch, an autopilot token and a fact-check
   const cur = (await owner(`/posts/${on.json.id}`)).json;
   const e = await owner(`/posts/${on.json.id}`, { method: 'PUT', body: { markdown: cur.markdown + '\n', rev: cur.post.rev } });
   assert.equal(e.json.status, 'review');
+  // the re-verification agent sees what goes live soon, with the text; the ingest token does not
+  const q = await fetch(BASE + '/api/cms/queue?days=60', { headers: { Authorization: `Bearer ${tok}` } }).then(r => r.json());
+  assert.ok(q.posts.some(x => x.slug === 'cms-auto-two' && x.markdown.includes('slug: cms-auto-two') && x.slot === two.json.slot));
+  assert.equal((await fetch(BASE + '/api/cms/queue', { headers: { Authorization: `Bearer ${ingestToken}` } })).status, 401);
   // an ingest token (not autopilot) never schedules
   assert.equal((await owner('/settings', { method: 'POST', body: { autopilot: false } })).status, 200);
 });
