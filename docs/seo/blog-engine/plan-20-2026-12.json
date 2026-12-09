@@ -1,0 +1,460 @@
+[
+  {
+    "date": "2026-12-12",
+    "slot": "2026-12-12T11:30+03:30",
+    "slug": "claude-code-vs-codex",
+    "primary": "claude code vs codex",
+    "secondary": [
+      "claude code vs codex cli",
+      "claude code vs codex benchmark",
+      "claude code or codex",
+      "openai codex",
+      "codex cli",
+      "agents md vs claude md"
+    ],
+    "cluster": "مقایسه",
+    "bv": 3,
+    "status": "queued",
+    "brief": "پیش‌نویس drafts/claude-code-vs-codex: مقایسهٔ منصفانهٔ دو ایجنت کدنویسی برای تیم‌ها، جدول معیار و آزمون روی مخزن خودتان، بدون برندهٔ از پیش تعیین‌شده. روز انتشار: مستندات Codex (دامنهٔ تازه) و نسخه‌های Claude Code دوباره چک شود.",
+    "backlinksFrom": [
+      "claude-vs-chatgpt",
+      "claude-code"
+    ]
+  },
+  {
+    "date": "2026-12-16",
+    "slot": "2026-12-16T11:30+03:30",
+    "slug": "claude-prompt-caching",
+    "primary": "prompt caching claude",
+    "secondary": [
+      "prompt caching claude api",
+      "prompt caching anthropic",
+      "prompt caching claude code",
+      "cache_control claude",
+      "claude prompt caching ttl",
+      "کش پرامپت"
+    ],
+    "cluster": "هزینه و توکن",
+    "bv": 5,
+    "status": "queued",
+    "brief": "پیش‌نویس drafts/claude-prompt-caching: cache_control، TTL، خواندن usage و جدول ابطال کش. روز انتشار: جدول حداقل طول کش و TTL پیش‌فرض Claude Code دوباره چک شود.",
+    "backlinksFrom": [
+      "claude-tokens-pricing",
+      "ai-api-cost-control",
+      "claude-context-window"
+    ]
+  },
+  {
+    "date": "2026-12-19",
+    "slot": "2026-12-19T11:30+03:30",
+    "slug": "claude-code-vscode",
+    "primary": "claude code vscode",
+    "secondary": [
+      "claude code vscode extension",
+      "claude code vscode vs terminal",
+      "claude code vscode change model",
+      "claude code vscode mcp",
+      "download claude code extension for vscode",
+      "claude code extension cursor"
+    ],
+    "cluster": "توسعه",
+    "bv": 3,
+    "status": "queued",
+    "brief": "پیش‌نویس drafts/claude-code-vscode: نصب افزونه، ورود، تغییر مدل، MCP، تفاوت با ترمینال و جدول رفع اشکال. روز انتشار: نسخه‌ها و جدول مدل‌ها چک شود.",
+    "backlinksFrom": [
+      "claude-code",
+      "claude-desktop"
+    ]
+  },
+  {
+    "date": "2026-12-23",
+    "slot": "2026-12-23T11:30+03:30",
+    "slug": "claude-agent-sdk",
+    "primary": "claude agent sdk",
+    "secondary": [
+      "ساخت ایجنت با کلود",
+      "claude agent sdk python",
+      "claude agent sdk typescript",
+      "claude agent sdk tutorial",
+      "claude agent sdk skills"
+    ],
+    "cluster": "توسعه",
+    "bv": 4,
+    "status": "queued",
+    "brief": "پیش‌نویس drafts/claude-agent-sdk: ساخت ایجنت با Python و TypeScript، ابزار، MCP، session و استقرار امن. روز انتشار: نام گزینه‌های SDK و وضعیت Managed Agents چک شود.",
+    "backlinksFrom": [
+      "claude-code",
+      "claude-tool-use"
+    ]
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "2026-12-26T11:30+03:30",
+    "slug": "claude-code-commands",
+    "primary": "claude code commands",
+    "secondary": [
+      "claude code cheat sheet",
+      "claude code slash commands",
+      "claude code commands list",
+      "claude code custom commands",
+      "claude code commands vs skills",
+      "claude code shortcuts",
+      "دستورات Claude Code"
+    ],
+    "cluster": "توسعه",
+    "bv": 3,
+    "status": "queued",
+    "brief": "پیش‌نویس drafts/claude-code-commands: چیت‌شیت فارسی دستورها، پرچم‌ها و میان‌برها، custom command در برابر skill. روز انتشار: فهرست دستورها دوباره با مستندات رسمی چک شود.",
+    "backlinksFrom": [
+      "claude-code",
+      "claude-skills"
+    ]
+  },
+  {
+    "date": "2026-12-30",
+    "slot": "2026-12-30T11:30+03:30",
+    "slug": "claude-api-vs-subscription",
+    "primary": "claude api vs subscription",
+    "secondary": [
+      "claude api vs claude pro",
+      "claude api key vs subscription",
+      "claude code api vs subscription",
+      "claude api usage vs subscription",
+      "claude api usage billing"
+    ],
+    "cluster": "هزینه و توکن",
+    "bv": 5,
+    "status": "new",
+    "brief": "زاویه: دو محصول با دو صورتحساب جدا؛ جدول تصمیم بدون هیچ قیمت. Information gain: سازوکار رسمی (صورتحساب جدا، ورود Claude Code با حساب یا کلید، سقف‌ها، مدیریت تیمی) به‌جای «ریاضی صرفه‌جویی» رقبا؛ آموزش مصرف اشتراک مثل API ممنوع. بخش‌ها: دو مسیر، جدول مقایسه، Claude Code در هر دو حالت، کدام برای کدام تیم، چرا اشتراک جای API در محصول نیست، FAQ. منابع: support.claude.com/en/articles/9876003، code.claude.com/docs/en/authentication، code.claude.com/docs/en/costs، platform.claude.com/docs/en/api/rate-limits. لینک داخلی: claude-api، claude-code، claude-tokens-pricing، ai-api-cost-control، api-key-security.",
+    "backlinksFrom": [
+      "claude-api",
+      "claude-code",
+      "ai-api-cost-control",
+      "claude-tokens-pricing"
+    ]
+  },
+  {
+    "date": "2027-01-02",
+    "slot": "2027-01-02T11:30+03:30",
+    "slug": "claude-ai",
+    "primary": "کلود چیست",
+    "secondary": [
+      "claude چیست",
+      "claude ai چیست",
+      "کلاد چیست",
+      "کلود هوش مصنوعی",
+      "claude ai فارسی",
+      "claude به فارسی"
+    ],
+    "cluster": "مبانی",
+    "bv": 3,
+    "status": "new",
+    "brief": "زاویه: Claude برای کسی که می‌خواهد با آن کار کند؛ نقشهٔ مدل‌ها، سطح‌ها (وب/اپ، Desktop، Claude Code، API) و کار تیمی. Information gain: جدول «کدام سطح برای کدام کار»، نام مدل‌ها در کادر تاریخ‌دار، پاسخ «فارسی می‌فهمد؟» فقط از صفحهٔ رسمی multilingual support. Quick-win GSC: «کلود هوش مصنوعی» جایگاه ۹۷. هیچ اشاره‌ای به دسترسی، اکانت یا رایگان. منابع: platform.claude.com/docs/en/about-claude/models/overview، /build-with-claude/multilingual-support، code.claude.com/docs/en/overview، support.claude.com. لینک داخلی: claude-api، claude-code، claude-desktop، claude-models-haiku-sonnet-opus، claude-vs-chatgpt.",
+    "backlinksFrom": [
+      "claude-api",
+      "claude-code",
+      "claude-desktop",
+      "claude-vs-chatgpt",
+      "claude-models-haiku-sonnet-opus"
+    ]
+  },
+  {
+    "date": "2027-01-06",
+    "slot": "2027-01-06T11:30+03:30",
+    "slug": "anthropic-console",
+    "primary": "anthropic console",
+    "secondary": [
+      "anthropic console api key",
+      "anthropic console workbench",
+      "claude console workspaces",
+      "claude admin api key",
+      "claude api usage dashboard",
+      "claude workspaces"
+    ],
+    "cluster": "مبانی",
+    "bv": 5,
+    "status": "new",
+    "brief": "زاویه: Console برای مدیر فنی؛ سازمان و نقش‌ها، workspace برای هر پروژه یا محیط، کلید محدود به workspace، سقف خرج و rate limit، usage و Admin API، Workbench. Information gain: نقشهٔ «یک workspace برای هر محیط» با جدول نقش‌ها و چک‌لیست راه‌اندازی تیم؛ بدون آموزش ثبت‌نام و با جملهٔ مناطق پشتیبانی‌شده. منابع: platform.claude.com/docs/en/manage-claude/workspaces، /manage-claude/api-keys، /manage-claude/admin-api، /api/rate-limits، support.anthropic.com/en/articles/9796807. لینک داخلی: claude-api، api-key-security، ai-api-cost-control، claude-prompt-engineering؛ محصول: /#early-access.",
+    "backlinksFrom": [
+      "claude-api",
+      "api-key-security",
+      "ai-api-cost-control"
+    ]
+  },
+  {
+    "date": "2027-01-09",
+    "slot": "2027-01-09T11:30+03:30",
+    "slug": "claude-code-subagents",
+    "primary": "claude code subagents",
+    "secondary": [
+      "claude code sub agents",
+      "claude code subagents vs skills",
+      "claude code subagents examples",
+      "claude code subagents best practices",
+      "claude code agents",
+      "ساب ایجنت claude code",
+      ".claude/agents"
+    ],
+    "cluster": "توسعه",
+    "bv": 3,
+    "status": "queued",
+    "brief": "پیش‌نویس drafts/claude-code-subagents: ساخت subagent، محدودکردن ابزار، جدول تشخیص فایل‌های بارگذاری‌نشده و جدول تصمیم subagent/skill/MCP/agent teams.",
+    "backlinksFrom": [
+      "claude-code",
+      "claude-skills",
+      "claude-context-window"
+    ]
+  },
+  {
+    "date": "2027-01-13",
+    "slot": "2027-01-13T11:30+03:30",
+    "slug": "claude-structured-outputs",
+    "primary": "claude structured output",
+    "secondary": [
+      "claude json output",
+      "claude structured output python",
+      "claude structured output json schema",
+      "claude structured output pydantic",
+      "claude force json output",
+      "claude api json",
+      "خروجی JSON در Claude"
+    ],
+    "cluster": "توسعه",
+    "bv": 4,
+    "status": "queued",
+    "brief": "پیش‌نویس drafts/claude-structured-outputs: گرفتن JSON معتبر، سه روش (structured outputs، tool-as-schema، prompt)، جدول ۱۰ ردیفی رفع اشکال. پیش‌نیاز مقالهٔ claude-api-pdf.",
+    "backlinksFrom": [
+      "claude-tool-use",
+      "claude-api-errors",
+      "claude-prompt-engineering"
+    ]
+  },
+  {
+    "date": "2027-01-16",
+    "slot": "2027-01-16T11:30+03:30",
+    "slug": "claude-api-streaming",
+    "primary": "claude api streaming",
+    "secondary": [
+      "claude api streaming response",
+      "claude streaming api",
+      "anthropic streaming",
+      "claude api stream error",
+      "claude api streaming refusals",
+      "claude streaming response"
+    ],
+    "cluster": "توسعه",
+    "bv": 3,
+    "status": "queued",
+    "brief": "پیش‌نویس drafts/claude-api-streaming: استریم با SDK پایتون و TypeScript، جدول چهار حالت شکست استریم، حلقهٔ tool use در استریم و پروکسی SSE. پیش‌نیاز ربات تلگرام.",
+    "backlinksFrom": [
+      "claude-api-python-chatbot",
+      "claude-api-errors"
+    ]
+  },
+  {
+    "date": "2027-01-20",
+    "slot": "2027-01-20T11:30+03:30",
+    "slug": "claude-api-pdf",
+    "primary": "claude api pdf",
+    "secondary": [
+      "claude api pdf upload",
+      "claude api pdf support",
+      "claude api pdf limit",
+      "claude api read pdf",
+      "claude api pdf processing",
+      "claude files api"
+    ],
+    "cluster": "توسعه",
+    "bv": 5,
+    "status": "new",
+    "brief": "زاویه: سند فارسی (فاکتور، قرارداد، گزارش) را به Claude بده و دادهٔ ساختاریافته بگیر. سه روش ارسال (URL، base64، file_id)، سقف‌ها از نسخهٔ انگلیسی صفحهٔ رسمی در روز نوشتن، توکن هر صفحه، citations، caching و Batch. Information gain: نکته‌های PDF فارسی (اسکن در برابر متن، راست‌به‌چپ، جدول) و جدول «کدام روش ارسال برای کدام کار». منابع: platform.claude.com/docs/en/build-with-claude/pdf-support، /files، /citations، /vision، /token-counting. لینک داخلی: claude-api، claude-context-window، claude-tokens-pricing، claude-api-python-chatbot، claude-structured-outputs.",
+    "backlinksFrom": [
+      "claude-api",
+      "claude-context-window",
+      "claude-tokens-pricing"
+    ]
+  },
+  {
+    "date": "2027-01-23",
+    "slot": "2027-01-23T11:30+03:30",
+    "slug": "claude-code-hooks",
+    "primary": "claude code hooks",
+    "secondary": [
+      "claude code hooks examples",
+      "claude code hook matcher",
+      "claude code pretooluse hook",
+      "claude code hooks notification",
+      "claude hooks vs skills",
+      "claude code pretooluse hook error"
+    ],
+    "cluster": "توسعه",
+    "bv": 3,
+    "status": "queued",
+    "brief": "پیش‌نویس drafts/claude-code-hooks: رویدادها، settings.json، matcher، رفتار exit code 2 برای هر رویداد و نمونه‌های آماده.",
+    "backlinksFrom": [
+      "claude-code",
+      "claude-skills"
+    ]
+  },
+  {
+    "date": "2027-01-27",
+    "slot": "2027-01-27T11:30+03:30",
+    "slug": "claude-telegram-bot",
+    "primary": "ساخت ربات تلگرام با هوش مصنوعی",
+    "secondary": [
+      "آموزش ساخت ربات تلگرام با هوش مصنوعی",
+      "ساخت چت بات تلگرام",
+      "آموزش ساخت چت بات تلگرام",
+      "ساخت چت بات در بله",
+      "ربات بله با پایتون"
+    ],
+    "cluster": "توسعه",
+    "bv": 5,
+    "status": "new",
+    "brief": "زاویه: از BotFather تا ربات پاسخ‌گو با Claude API در پایتون؛ حافظه برای هر chat_id، پیام سیستمی فارسی، سقف خروجی، خطا و ۴۲۹، کلید جدا. Information gain: هیچ آموزش فارسی ربات را به Claude API وصل نمی‌کند؛ کنترل هزینه برای هر کاربر و جدول خطا. بخش بله فقط اگر مستندات رسمی بله سازگاری را تأیید کند. هیچ مطلبی دربارهٔ دسترسی به تلگرام. منابع: core.telegram.org/bots/api، core.telegram.org/bots/tutorial، docs.python-telegram-bot.org، platform.claude.com/docs (messages، streaming، errors). لینک داخلی: claude-api-python-chatbot، claude-api-errors، api-key-security، n8n-claude، claude-api-streaming.",
+    "backlinksFrom": [
+      "claude-api-python-chatbot",
+      "n8n-claude",
+      "claude-api-errors"
+    ]
+  },
+  {
+    "date": "2027-01-30",
+    "slot": "2027-01-30T11:30+03:30",
+    "slug": "rag-claude",
+    "primary": "rag چیست",
+    "secondary": [
+      "rag claude api",
+      "claude embeddings",
+      "agentic rag چیست",
+      "معماری rag چیست",
+      "rag llm چیست",
+      "claude contextual retrieval"
+    ],
+    "cluster": "مبانی",
+    "bv": 4,
+    "status": "new",
+    "brief": "زاویه: RAG با Claude از مفهوم تا اولین پیاده‌سازی. Information gain: پاسخ رسمی به «claude embeddings» فقط طبق صفحهٔ رسمی embeddings، Contextual Retrieval از مقالهٔ رسمی Anthropic، جدول «RAG یا context بزرگ یا MCP یا tool use» و تکه‌کردن متن فارسی. بخش‌ها: تعریف، معماری، embedding، پیاده‌سازی کوچک پایتون، citations و search results، agentic RAG، ریسک‌ها. منابع: platform.claude.com/docs/en/build-with-claude/embeddings، anthropic.com/news/contextual-retrieval، /citations، /search-results، /files. لینک داخلی: claude-context-window، claude-tool-use، claude-mcp، claude-api-python-chatbot، claude-agent-sdk.",
+    "backlinksFrom": [
+      "claude-context-window",
+      "claude-tool-use",
+      "claude-mcp",
+      "claude-api-python-chatbot"
+    ]
+  },
+  {
+    "date": "2027-02-03",
+    "slot": "2027-02-03T11:30+03:30",
+    "slug": "claude-api-privacy",
+    "primary": "claude api privacy",
+    "secondary": [
+      "claude api data privacy",
+      "claude data retention policy",
+      "claude data retention 30 days",
+      "claude data retention enterprise",
+      "claude code api privacy"
+    ],
+    "cluster": "امنیت",
+    "bv": 5,
+    "status": "new",
+    "brief": "زاویه: چه داده‌ای به API بفرستیم و چه بر سرش می‌آید؛ نگهداری پیش‌فرض، ZDR و قابلیت‌های خارج از آن، استفاده برای آموزش در محصولات تجاری، Files API، تفاوت API با اپ مصرفی، Claude Code. Information gain: جدول «قابلیت ← وضعیت نگهداری» با تاریخ بازبینی و چک‌لیست «پیش از فرستادن دادهٔ مشتری». فقط ترجمهٔ دقیق منبع رسمی، بدون مشاورهٔ حقوقی. منابع: platform.claude.com/docs/en/manage-claude/api-and-data-retention، privacy.claude.com، code.claude.com/docs/en/data-usage، anthropic.com/legal/commercial-terms، trust.anthropic.com. لینک داخلی: api-key-security، claude-api، openai-to-claude-migration، claude-mcp، anthropic-console.",
+    "backlinksFrom": [
+      "api-key-security",
+      "claude-api",
+      "openai-to-claude-migration"
+    ]
+  },
+  {
+    "date": "2027-02-06",
+    "slot": "2027-02-06T11:30+03:30",
+    "slug": "claude-vs-gemini",
+    "primary": "claude vs gemini",
+    "secondary": [
+      "کلاد یا جمنای",
+      "claude vs gemini for coding",
+      "claude vs gemini code",
+      "claude api vs openai api vs gemini api",
+      "claude vs gemini pro"
+    ],
+    "cluster": "مقایسه",
+    "bv": 3,
+    "status": "new",
+    "brief": "زاویه: انتخاب API برای تیم فنی بدون برندهٔ از پیش تعیین‌شده. Information gain: جدول قابلیت‌های API فقط از مستندات رسمی دو طرف (ابزار، خروجی ساختاریافته، context، چندرسانه‌ای، کش، Batch، SDK) و روش آزمون روی کار خودتان با نمونهٔ فارسی؛ بدون بنچمارک غیررسمی و بدون قیمت؛ افشای علاقه. منابع: platform.claude.com/docs (models، tool use، structured outputs، caching، batch)، ai.google.dev/gemini-api/docs. لینک داخلی: claude-vs-chatgpt، claude-models-haiku-sonnet-opus، openai-to-claude-migration، claude-tool-use.",
+    "backlinksFrom": [
+      "claude-vs-chatgpt",
+      "claude-models-haiku-sonnet-opus",
+      "openai-to-claude-migration"
+    ]
+  },
+  {
+    "date": "2027-02-10",
+    "slot": "2027-02-10T11:30+03:30",
+    "slug": "claude-batch-api",
+    "primary": "claude batch api",
+    "secondary": [
+      "message batches api",
+      "anthropic batch api",
+      "claude batch api limits",
+      "claude batch api discount",
+      "claude batch processing",
+      "claude batch api tool use"
+    ],
+    "cluster": "هزینه و توکن",
+    "bv": 4,
+    "status": "queued",
+    "brief": "پیش‌نویس drafts/claude-batch-api: پردازش دسته‌ای از ساخت تا خواندن نتایج، محدودیت‌ها، ترکیب با caching. بعد از caching و PDF.",
+    "backlinksFrom": [
+      "ai-api-cost-control",
+      "claude-tokens-pricing"
+    ]
+  },
+  {
+    "date": "2027-02-13",
+    "slot": "2027-02-13T11:30+03:30",
+    "slug": "prompt-injection",
+    "primary": "prompt injection چیست",
+    "secondary": [
+      "پرامپت اینجکشن",
+      "prompt injection claude",
+      "prompt injection example",
+      "prompt injection attack",
+      "prompt injection owasp top 10",
+      "prompt injection protection claude"
+    ],
+    "cluster": "امنیت",
+    "bv": 4,
+    "status": "new",
+    "brief": "زاویه: دفاع برای تیمی که ایجنت، RAG یا MCP می‌سازد، نه آموزش حمله. Information gain: نقشهٔ سطح حمله در اکوسیستم Claude (ابزار، MCP، اسکیل، n8n، سند و وب ورودی) و جدول «لایهٔ دفاعی ← قابلیت رسمی». بخش‌ها: تعریف، مستقیم و غیرمستقیم، چرا ایجنت‌ها آسیب‌پذیرترند، نمونهٔ بی‌خطر، لایه‌های دفاع، چک‌لیست تیم. منابع: platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks، code.claude.com/docs/en/security، code.claude.com/docs/en/sandboxing، OWASP GenAI LLM01. لینک داخلی: api-key-security، claude-mcp، claude-tool-use، claude-skills، n8n-claude، claude-code-hooks، rag-claude.",
+    "backlinksFrom": [
+      "api-key-security",
+      "claude-mcp",
+      "claude-tool-use",
+      "claude-skills",
+      "n8n-claude"
+    ]
+  },
+  {
+    "date": "2027-02-17",
+    "slot": "2027-02-17T11:30+03:30",
+    "slug": "claude-extended-thinking",
+    "primary": "claude extended thinking",
+    "secondary": [
+      "claude api thinking",
+      "extended thinking claude code",
+      "adaptive thinking claude",
+      "claude effort parameter",
+      "claude api thinking budget",
+      "claude extended thinking vs normal"
+    ],
+    "cluster": "مدل‌ها",
+    "bv": 4,
+    "status": "new",
+    "brief": "زاویه: کی thinking ارزش هزینه و تأخیر دارد. Information gain: جدول «نسل مدل ← شکل پارامتر (budget، adaptive، effort)» از صفحهٔ رسمی با تاریخ بازبینی، اثر روی توکن خروجی و max_tokens، رفتار در استریم و tool use. بخش‌ها: تعریف، روشن‌کردن در API با کد، adaptive و effort، توکن و هزینه (بدون قیمت)، thinking_delta، thinking با ابزار، Claude Code، کی خاموش بماند. منابع: platform.claude.com/docs/en/build-with-claude/extended-thinking، صفحه‌های adaptive thinking و effort، /about-claude/models/overview، /build-with-claude/streaming، code.claude.com/docs/en/model-config. لینک داخلی: claude-models-haiku-sonnet-opus، claude-tokens-pricing، claude-prompt-engineering، claude-context-window، claude-api-streaming.",
+    "backlinksFrom": [
+      "claude-models-haiku-sonnet-opus",
+      "claude-tokens-pricing",
+      "claude-prompt-engineering",
+      "claude-context-window"
+    ]
+  }
+]

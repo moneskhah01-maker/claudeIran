@@ -55,7 +55,11 @@ for (const name of (await readdir(path.join(REPO, 'inbox'))).filter(n => n.endsW
   let item, result;
   try { item = JSON.parse(await readFile(file, 'utf8')); } catch (e) { result = { status: 'unreadable', error: e.message }; }
   if (item) {
-    const body = { markdown: String(item.markdown || ''), verifiedAt: item.verifiedAt, slot: item.slot || undefined, factCheck: item.factCheck };
+    // a new article from the content engine also carries its images (base64), back-link sources, BV and evidence
+    const body = { markdown: String(item.markdown || ''), verifiedAt: item.verifiedAt, slot: item.slot || undefined, factCheck: item.factCheck,
+      ...(item.assets && typeof item.assets === 'object' ? { assets: item.assets } : {}),
+      ...(Array.isArray(item.backlinksFrom) ? { backlinksFrom: item.backlinksFrom } : {}),
+      ...(item.bv ? { bv: item.bv } : {}), ...(item.evidence ? { evidence: String(item.evidence) } : {}) };
     const r = await api('/ingest', { method: 'POST', body: JSON.stringify(body) });
     result = { status: r.status, answer: r.body };
     sent++;

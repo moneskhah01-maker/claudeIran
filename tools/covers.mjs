@@ -80,6 +80,79 @@ const M = {
   'claude-api-errors': { word: ['API', 'errors'], html: `
     <div class="errs" style="display:grid;gap:8px">${[['400', 'invalid_request', 'fix', 0], ['429', 'rate_limit', 'wait', 1], ['529', 'overloaded', 'retry', 1]].map(([c, t, a, r]) => `<div class="req" style="padding:9px 18px"><span class="verb"${r ? ' style="background:#D97757;color:#181C25"' : ''}>${c}</span><span class="mono">${t}</span><span class="mono dim" style="margin-left:auto">${a}</span></div>`).join('')}</div>
     <div class="ret" style="padding:8px 18px;margin-top:-8px"><span class="mono">retry-after: 8</span><span class="ok">200 OK</span></div>` },
+  'claude-code-vscode': { word: ['', 'VS Code'], html: `
+    <div class="app"><div class="tb"><i></i><i></i><i></i><span class="mono dim">@app.ts#5-10</span></div>
+      <div class="dif"><p class="del"><b>−</b><i style="width:58%"></i></p><p class="add"><b>+</b><i style="width:74%"></i></p>
+      <div class="acts"><span class="mono on">Accept this change</span><span class="mono">Reject this change</span></div></div></div>
+    <div class="envs sm">${['Manual', 'Accept edits', 'Plan', 'Auto'].map((n, i) => `<span class="${i ? '' : 'on'}">${n}</span>`).join('')}</div>` },
+  'claude-prompt-caching': { word: ['Prompt', 'caching'], html: `
+    <div class="json tt"><span class="mono"><em>"cache_control"</em>: {…, <em>"ttl"</em>: "1h"}</span><span class="mono">usage.cache_creation_input_tokens: 0</span><span class="mono hl">usage.cache_read_input_tokens: 100000</span><span class="mono">usage.input_tokens: 50</span></div>
+    <div class="meter" style="grid-template-columns:1fr 1fr"><div><small>cache read</small><b class="acc">100,000</b></div><div><small>total input</small><b>100,050</b></div></div>` },
+  'claude-code-commands': { word: ['', 'Commands'], html: `
+    <div class="term"><span class="mono"><b class="pr">$</b> claude -c</span><span class="mono">› /<i class="caret"></i></span>
+      <div class="menu">${[['/clear', 'start fresh'], ['/compact', 'summarize context', 1], ['/model', 'change model'], ['/mcp', 'MCP servers']].map(([c, d, on]) => `<p class="${on ? 'on' : ''}"><span class="mono">${c}</span><span class="mono dim">${d}</span></p>`).join('')}</div></div>` },
+  'claude-code-vs-codex': { word: ['Claude Code', 'vs Codex'], html: `
+    <div class="vs2">${[['Claude Code', 'claude mcp add', '  --transport stdio', '  my-tool -- npx …'], ['Codex', 'codex mcp add', '  my-tool', '  -- npx …']].map(([n, a, b, c]) => `<div class="t2"><span class="lbl">${n}</span><span class="mono"><b class="pr">$</b> ${a}</span><span class="mono dim">${b}</span><span class="mono dim">${c}</span></div>`).join('')}</div>
+    <div class="join"></div><div class="shared"><span class="mono on">AGENTS.md</span></div>` },
+  'claude-agent-sdk': { word: ['Agent', 'SDK'], html: `
+    <div class="code"><span class="mono">query(<em>prompt</em>=…, <em>options</em>=options)</span></div>
+    <div class="strm">${['Read', 'Grep', 'mcp__shop__get_order_status'].map(t => `<span class="mono"><svg class="ck" viewBox="0 0 24 24"><path d="m5 12.5 4.2 4.2L19 7"/></svg>${t}</span>`).join('')}</div>
+    <div class="ret"><span class="mono">ResultMessage.subtype</span><span class="ok">success</span></div>` },
+  'claude-structured-outputs': { word: ['JSON', 'Schema'], html: `
+    <div class="req"><span class="verb">output_config.format</span><span class="mono">"json_schema"</span></div>
+    <div class="two"><div class="sch"><span class="hd">schema</span><span class="mono">"type": "object",</span><span class="mono">"required": [ … ],</span><span class="mono">"additionalProperties":</span><span class="mono">    false</span></div>
+      <div class="out"><span class="hd"><svg class="ck" viewBox="0 0 24 24"><path d="m5 12.5 4.2 4.2L19 7"/></svg>response</span><span class="mono"><em>"category"</em>: "billing",</span><span class="mono"><em>"priority"</em>: "high",</span><span class="mono"><em>"needs_human"</em>: true</span></div></div>` },
+  'claude-code-subagents': { word: ['', 'Subagents'], html: `
+    <div class="tree"><div class="ls"><span class="mono">.claude/</span><span class="mono">└ agents/</span><span class="mono on">  code-reviewer.md</span><span class="mono dim">  db-reader.md</span></div>
+      <div class="fm"><span class="mono dim">---</span><span class="mono"><em>name</em>: code-reviewer</span><span class="mono"><em>tools</em>: Read, Glob, Grep</span><span class="mono"><em>model</em>: sonnet</span><span class="mono dim">---</span></div></div>
+    <div class="envs sm"><em>built-in</em><span>Explore</span><span>Plan</span><span>general-purpose</span></div>` },
+  'claude-api-streaming': { word: ['', 'Streaming'], html: `
+    <div class="req"><span class="verb">POST</span><span class="mono">/v1/messages</span><span class="mono dim" style="margin-left:auto">"stream": true</span></div>
+    <div class="sse"><span class="mono o">event: message_start</span><span class="mono o">event: content_block_start</span><span class="mono">event: content_block_delta</span><span class="mono">data: {… <em>"text_delta"</em>, "text": "Hello"}</span><span class="mono">event: message_delta<i class="caret"></i></span></div>` },
+  'claude-batch-api': { word: ['Batch', 'API'], html: `
+    <div class="bt"><p class="st"><span class="mono">processing_status</span><span class="mono dim" style="margin-left:auto">in_progress →</span><span class="ok">ended</span></p>${[['ticket-18', 'succeeded', 's'], ['ticket-17', 'succeeded', 's'], ['ticket-20', 'errored', 'e'], ['ticket-19', 'expired', 'x']].map(([id, r, c]) => `<p><span class="mono">${id}</span><span class="rs ${c}">${r}</span></p>`).join('')}</div>` },
+  'claude-code-hooks': { word: ['', 'Hooks'], html: `
+    <div class="json"><span class="mono"><em>"PreToolUse"</em>: [{</span><span class="mono">  <em>"matcher"</em>: "Bash",</span><span class="mono">  <em>"onFailure"</em>: "block" }]</span></div>
+    <div class="term dn"><p><span class="mono">Bash(rm -rf build)</span><span class="ok">deny</span></p><span class="mono dim">PreToolUse:Bash hook error: …</span></div>` },
+  'claude-api-vs-subscription': { word: ['API', 'vs Plan'], html: `
+    <div class="two sb"><div class="sch"><span class="hd">Claude plan</span>${[['5-hour', 4], ['weekly', 2]].map(([n, f]) => `<p class="wl"><span class="mono">${n}</span><span class="sg">${[0, 1, 2, 3, 4].map(j => `<i class="${j < f ? 'f' : ''}"></i>`).join('')}</span></p>`).join('')}<span class="mono dim">session limit</span></div>
+      <div class="out"><span class="hd">Claude API</span><span class="mono"><b class="e4">429</b> rate_limit</span><span class="mono"><em>retry-after</em>: …</span><span class="mono dim">anthropic-ratelimit-*</span></div></div>
+    <div class="envs sm ogx"><em>/status</em><span class="on">claude.ai login</span><span>ANTHROPIC_API_KEY</span></div>` },
+  'claude-ai': { word: ['Claude', 'AI'], html: `
+    <div class="app"><div class="tb"><i></i><i></i><i></i><span class="mono dim">claude.ai</span></div>
+      <div class="chat"><p class="me">Hello, Claude</p><p class="bot"><i style="width:86%"></i><i style="width:64%"></i></p>
+      <div class="mdl">${['Fable', 'Opus', 'Sonnet', 'Haiku'].map((n, i) => `<span class="${i === 1 ? 'on' : ''}">${n}</span>`).join('')}</div></div></div>
+    <div class="envs sm ogx">${['apps', 'Claude Code', 'API'].map(n => `<span>${n}</span>`).join('')}</div>` },
+  'anthropic-console': { word: ['', 'Console'], html: `
+    <div class="ws"><p class="h"><span class="mono">Workspace limits</span><span class="mono sl">Set limit</span></p>${[['Development', 'personal', 30], ['Staging', 'service account', 55], ['Production', 'service account', 82, 1]].map(([n, k, w, on]) => `<p class="${on ? 'on' : ''}"><svg viewBox="0 0 24 24" class="ky"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/></svg><b>${n}</b><span class="mono kt">${k}</span><span class="bar"><i style="width:${w}%"></i></span></p>`).join('')}</div>
+    <div class="req ogx"><span class="verb">header</span><span class="mono">anthropic-workspace-id: wrkspc_…</span></div>` },
+  'claude-api-pdf': { word: ['', 'PDF'], html: `
+    <div class="pdfr"><div class="json"><span class="mono"><em>"type"</em>: "document",</span><span class="mono"><em>"source"</em>: {</span><span class="mono">  <em>"type"</em>: "file",</span><span class="mono">  <em>"file_id"</em>: … },</span><span class="mono"><em>"citations"</em>: {"enabled": true}</span></div>
+      <div class="pg"><span class="pt">PDF</span><i></i><i class="s"></i><i class="hl"></i><i></i><i class="s"></i></div></div>
+    <div class="ret ogx"><span class="mono">citations[0].type</span><span class="ok">page_location</span></div>` },
+  'prompt-injection': { word: ['Prompt', 'injection'], html: `
+    <div class="json"><span class="mono"><em>"type"</em>: "tool_result",</span><span class="mono"><em>"source"</em>: "customer_review",</span><span class="mono untr"><em>"body"</em>: "…review text…"<b>untrusted data</b></span></div>
+    <div class="ret"><span class="mono"><svg viewBox="0 0 24 24" class="shd"><path d="M12 3 5 6v5.5c0 4.2 2.9 7.6 7 9.5 4.1-1.9 7-5.3 7-9.5V6l-7-3Z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg>injection_suspected: true</span><span class="ok">withheld</span></div>
+    <div class="envs sm ogx"><em>system</em><span class="on">&lt;untrusted_content_policy&gt;</span></div>` },
+  'claude-extended-thinking': { word: ['', 'Thinking'], html: `
+    <div class="req ogx"><span class="verb">thinking</span><span class="mono">{"type": "adaptive"}</span></div>
+    <div class="rsp"><p class="tk"><span class="mono">thinking</span><span class="dots">${'<i></i>'.repeat(6)}</span><span class="mono dim">signature</span></p><p class="tx"><span class="mono">text</span><i style="width:78%"></i><i class="ogx" style="width:52%"></i></p></div>
+    <div class="eff"><span class="mono"><em>effort</em>: "medium"</span><div class="trk2">${['low', 'medium', 'high', 'xhigh', 'max'].map((n, i) => `<span class="${i === 1 ? 'on' : ''}"><i></i>${n}</span>`).join('')}</div></div>` },
+  'claude-api-privacy': { word: ['Data', 'retention'], html: `
+    <div class="dtop"><svg viewBox="0 0 24 24" class="lock"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg><span>training on API data</span><span class="off">off by default</span></div>
+    <div class="dr"><p class="h ogx"><span>feature</span><span>ZDR</span><span>retained</span></p>${[['Messages API', 1, 'within 30 days'], ['Batch', 0, '29 days'], ['Files API', 0, 'until deleted', 1]].map(([n, z, r, on]) => `<p class="${on ? 'on' : ''}"><span class="mono">${n}</span><span class="yn ${z ? 'y' : 'n'}">${z ? 'yes' : 'no'}</span><span class="mono rt">${r}</span></p>`).join('')}</div>
+    <div class="code"><span class="mono">client.files.<em>delete</em>(uploaded.id)</span></div>` },
+  'claude-vs-gemini': { word: ['Claude', 'vs Gemini'], html: `
+    <div class="gm">${[['Claude', 'Messages API', ['messages.create(', '  <em>system</em>=SYSTEM,', '  <em>messages</em>=[…])'], 'stateless'], ['Gemini', 'Interactions API', ['interactions.create(', '  <em>system_instruction</em>=…,', '  <em>input</em>=prompt)'], 'store=true']].map(([n, a, ls, t]) => `<div><p class="gh"><b>${n}</b><span class="mono dim">${a}</span></p>${ls.map(l => `<span class="mono">${l}</span>`).join('')}<p class="gf"><em>default</em><span class="mono">${t}</span></p></div>`).join('')}</div>
+    <div class="envs sm gmb ogx"><em>both</em>${['1M context', 'tool use', 'JSON schema', 'Batch'].map(n => `<span>${n}</span>`).join('')}</div>` },
+  'claude-telegram-bot': { word: ['Telegram', 'Bot'], html: `
+    <div class="tgc"><p class="tgh ogx"><i class="av"></i><b>bot</b><small>private chat</small></p>
+      <p class="u mono">/start</p><p class="b fa">سلام! سؤالتان را بنویسید. برای پاک کردن حافظه <bdi dir="ltr">/reset</bdi> را بزنید.</p></div>
+    <div class="code"><span class="mono"><em>DAILY_TOKEN_BUDGET</em> = 40_000</span><span class="mono dim ogx"># input + output tokens per user per UTC day</span></div>` },
+  'rag-claude': { word: ['', 'RAG'], html: `
+    <div class="req"><span class="verb">query</span><span class="fa">تا چند روز بعد از خرید می‌توانم پولم را پس بگیرم؟</span></div>
+    <div class="rg">${[['kb://refund#0', 'سیاست بازگشت وجه', 1], ['kb://shipping#0', 'ارسال سفارش', 0]].map(([s, t, on]) => `<p class="${on ? 'on' : ''}"><small class="ogx">search_result</small><span class="mono">${s}</span><span class="fa">${t}</span></p>`).join('')}</div>
+    <div class="an"><p class="ogx"><span class="mono">text</span><span class="ln2"><i></i><i class="s"></i></span></p><p><span class="mono">citations</span><span class="cite"><b class="fa">سیاست بازگشت وجه</b><span class="mono ogx">kb://refund#0</span></span></p></div>` },
 };
 const CLUSTER_FALLBACK = { 'مبانی': 'claude-api', 'هزینه و توکن': 'claude-tokens-pricing', 'مدل‌ها': 'claude-models-haiku-sonnet-opus', 'مقایسه': 'claude-vs-chatgpt', 'توسعه': 'claude-tool-use', 'امنیت': 'api-key-security' };
 
@@ -134,9 +207,61 @@ body{background:#E9E9EB;font-family:Manrope,Vazirmatn,sans-serif;color:#181C25}
 .app{background:#fff;border:1.5px solid #E2E2E6;border-radius:24px;overflow:hidden}.tb{display:flex;gap:8px;align-items:center;background:#F5F5F7;padding:10px 20px;border-bottom:1.5px solid #E2E2E6}.tb i{width:12px;height:12px;border-radius:50%;background:#D5D5DA}.tb i:first-child{background:#D97757}.tb span{margin-left:14px}
 .app .body{display:grid;grid-template-columns:92px 1fr}.side{background:#181C25;padding:22px 18px;display:grid;gap:14px;align-content:start}.side i{height:12px;border-radius:7px;background:#2B303B}.side i.on{background:#D97757}.side i.s{width:60%}
 .main{padding:18px 24px;display:grid;gap:10px}.cx{display:flex;justify-content:space-between;align-items:center;background:#F5F5F7;border-radius:14px;padding:10px 16px}.sw{width:52px;height:28px;border-radius:99px;background:#D5D5DA;position:relative}.sw i{position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:#fff}.sw.on{background:#D97757}.sw.on i{left:28px}.ext{justify-self:start;border:1.5px dashed #D97757;color:#C15F3C;border-radius:10px;padding:6px 14px}
+.dif{padding:calc(var(--u)*18px) calc(var(--u)*22px);display:grid;gap:calc(var(--u)*10px)}.dif p{display:flex;align-items:center;gap:14px;border-radius:10px;padding:calc(var(--u)*8px) calc(var(--u)*14px);font:700 1em Consolas,monospace}.dif p i{display:block;height:12px;border-radius:7px}
+.dif .del{background:#FBECEC;color:#B43C3C}.dif .del i{background:#EDC9C9}.dif .add{background:#E8F4EC;color:#2E7D4F}.dif .add i{background:#C3E2CE}
+.acts{display:flex;gap:10px;margin-top:4px;font-size:.88em}.acts span{border:1.5px solid #E2E2E6;border-radius:10px;padding:calc(var(--u)*6px) calc(var(--u)*14px)}.acts .on{background:#181C25;color:#fff;border-color:#181C25}
+.json.tt{padding:calc(var(--u)*22px) calc(var(--u)*26px);gap:calc(var(--u)*10px)}.hl{background:rgba(217,119,87,.16);border-radius:8px;margin:0 -10px;padding:2px 10px;font-weight:700}
+.caret{display:inline-block;width:.55em;height:1.05em;background:#D97757;vertical-align:-.18em;margin-left:4px}
+.menu{display:grid;gap:2px}.menu p{display:flex;justify-content:space-between;gap:20px;padding:6px 14px;margin:0 -14px;border-radius:10px}.menu p.on{background:#2B303B}.menu p.on .mono:first-child{color:#E8957A;font-weight:700}
+.vs2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.t2{background:#181C25;color:#E6E7EA;border-radius:18px;padding:calc(var(--u)*16px) calc(var(--u)*20px);display:grid;gap:6px;font-size:1em}.t2 .lbl{font:800 1.05em Manrope;color:#fff;margin-bottom:4px}
+.join{height:calc(var(--u)*30px);margin:calc(var(--u)*-22px) 25% 0;border:2.5px solid #C9C9CF;border-top:0;border-radius:0 0 18px 18px}.shared{display:flex;justify-content:center;gap:12px;margin-top:calc(var(--u)*-22px - 2px)}.shared span{border:1.5px solid #E2E2E6;border-radius:12px;padding:8px 16px}.shared .on{background:rgba(217,119,87,.14);border-color:rgba(217,119,87,.5);font-weight:700}
+.strm{display:grid;gap:10px;margin-left:18px;padding-left:22px;border-left:3px solid #EEEEF1}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.two>div{border-radius:18px;padding:calc(var(--u)*16px) calc(var(--u)*20px);display:grid;gap:6px;font-size:.92em;align-content:start}.two .sch{background:#F5F5F7}.two .out{background:#181C25;color:#E6E7EA}.two .out .mono em{color:#E8957A}.hd{font-weight:700;font-size:.8em;color:#8A8D95;margin-bottom:4px}
+.tree{display:grid;grid-template-columns:auto 1fr;gap:calc(var(--u)*16px)}.tree>div{border-radius:18px;padding:calc(var(--u)*16px) calc(var(--u)*20px);display:grid;gap:8px;font-size:.92em;align-content:start}.ls{background:#F5F5F7}.ls .on{background:rgba(217,119,87,.16);border-radius:8px;margin:0 -10px;padding:0 10px;font-weight:700}.fm{border:1.5px solid #E2E2E6}
+.envs.sm span{padding:calc(var(--u)*8px) calc(var(--u)*18px)}.envs em{font-style:normal;color:#8A8D95;align-self:center;font-size:.85em}
+.sse{background:#F5F5F7;border-radius:18px;padding:18px 22px;display:grid;gap:8px}.sse .o{opacity:.45}
+.bt{display:grid;gap:calc(var(--u)*8px)}.bt p{display:flex;justify-content:space-between;align-items:center;gap:14px;background:#F5F5F7;border-radius:14px;padding:calc(var(--u)*8px) calc(var(--u)*18px)}.bt p.st{padding:calc(var(--u)*12px) calc(var(--u)*18px);margin-bottom:calc(var(--u)*8px)}
+.rs{border-radius:999px;padding:3px 14px;font-weight:700;font-size:.82em}.rs.s{background:rgba(217,119,87,.16)}.rs.e{background:#181C25;color:#fff}.rs.x{border:1.5px dashed #8A8D95;color:#4F535D}
+.term.dn{padding:18px 26px;gap:8px}.dn p{display:flex;justify-content:space-between;align-items:center}.dn .ok{background:#D97757;color:#181C25}
+.sb>div{gap:calc(var(--u)*12px)}.wl{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px}.sg{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.sg i{height:16px;border-radius:5px;background:#E2E2E6}.sg i.f{background:#181C25}.wl:first-of-type .sg i.f{background:#D97757}
+.e4{background:#D97757;color:#181C25;border-radius:8px;padding:1px 9px;margin-right:6px}
+.chat{padding:calc(var(--u)*20px) calc(var(--u)*24px);display:grid;gap:calc(var(--u)*14px)}.chat p{border-radius:18px;padding:calc(var(--u)*12px) calc(var(--u)*18px)}.chat .me{justify-self:end;background:#F0EEEA;font-weight:600}
+.chat .bot{display:grid;gap:10px;width:78%;background:#F5F5F7}.chat .bot i{display:block;height:12px;border-radius:7px;background:#DCDCE1}
+.mdl{display:flex;gap:10px;border-top:1.5px solid #E2E2E6;padding-top:calc(var(--u)*14px)}.mdl span{border:1.5px solid #E2E2E6;border-radius:999px;padding:calc(var(--u)*6px) calc(var(--u)*18px);color:#4F535D;font-size:.9em}.mdl .on{background:#181C25;border-color:#181C25;color:#fff;font-weight:700}
+.ws{display:grid;gap:calc(var(--u)*10px)}.ws p{display:grid;grid-template-columns:auto 1fr auto 18%;align-items:center;gap:16px;background:#F5F5F7;border-radius:14px;padding:calc(var(--u)*12px) calc(var(--u)*18px)}.ws p b{font-weight:700}
+.ws p.h{display:flex;background:none;padding:0 4px 4px}.ws .sl{margin-left:auto;border:1.5px dashed #D97757;color:#C15F3C;border-radius:10px;padding:3px 12px;font-size:.8em}
+.ky{width:1.1em;height:1.1em;fill:none;stroke:#8A8D95;stroke-width:2.2;stroke-linecap:round}.ws p.on .ky{stroke:#D97757}.kt{font-size:.74em;color:#4F535D;border:1.5px solid #E2E2E6;background:#fff;border-radius:8px;padding:2px 10px}.ws .bar{height:14px}.ws p.on .bar i{background:#D97757}
+.pdfr{display:grid;grid-template-columns:1fr 26%;gap:18px;align-items:stretch}.pg{position:relative;background:#fff;border:1.5px solid #E2E2E6;border-radius:12px;padding:calc(var(--u)*46px) 16px 16px;display:grid;gap:10px;align-content:start;box-shadow:0 20px 40px -24px rgba(24,28,37,.35)}
+.pg i{display:block;height:10px;border-radius:6px;background:#E8E8EC}.pg i.s{width:64%}.pg i.hl{background:#D97757;opacity:.75;box-shadow:0 0 0 5px rgba(217,119,87,.18)}.pt{position:absolute;top:12px;left:14px;background:#181C25;color:#fff;border-radius:7px;padding:1px 9px;font:800 .7em Manrope}
+.untr{position:relative;margin:10px -12px 0;padding:8px 12px;border:2px dashed #D97757;border-radius:10px;background:rgba(217,119,87,.10)}.untr b{position:absolute;right:10px;top:-.85em;background:#fff;border:1.5px solid rgba(217,119,87,.6);color:#C15F3C;border-radius:999px;padding:0 10px;font:700 .76em Manrope;line-height:1.5}
+.shd{width:1.25em;height:1.25em;fill:none;stroke:#D97757;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.28em;margin-right:.5em}
+.rsp{display:grid;gap:calc(var(--u)*10px)}.rsp p{display:flex;align-items:center;gap:16px;border-radius:14px;padding:calc(var(--u)*12px) calc(var(--u)*18px)}.rsp .tk{background:#F0F0F2;color:#8A8D95}.dots{display:flex;gap:7px}.dots i{width:9px;height:9px;border-radius:50%;background:#C7C9D1}.tk .dim{margin-left:auto;font-size:.8em}
+.rsp .tx{border:1.5px solid #E2E2E6;flex-wrap:wrap}.rsp .tx .mono{font-weight:700;width:100%}.rsp .tx i{display:block;height:12px;border-radius:7px;background:#DCDCE1}
+.eff{display:grid;gap:calc(var(--u)*12px);background:#181C25;color:#E6E7EA;border-radius:18px;padding:calc(var(--u)*16px) calc(var(--u)*22px)}.eff .mono em{color:#E8957A}
+.trk2{display:grid;grid-template-columns:repeat(5,1fr);position:relative}.trk2:before{content:"";position:absolute;left:10%;right:10%;top:7px;height:3px;background:#3A4050}.trk2 span{position:relative;display:grid;justify-items:center;gap:8px;font:600 .8em "Cascadia Mono",Consolas,monospace;color:#8A8D95}
+.trk2 i{width:17px;height:17px;border-radius:50%;background:#181C25;border:3px solid #4F535D}.trk2 .on{color:#fff;font-weight:700}.trk2 .on i{background:#D97757;border-color:#D97757;box-shadow:0 0 0 6px rgba(217,119,87,.25)}
+.fa{font-family:Vazirmatn,sans-serif;direction:rtl;unicode-bidi:isolate}
+.dtop{display:flex;align-items:center;gap:14px;font-weight:600}.dtop .lock{width:1.5em;height:1.5em}.off{margin-left:auto;background:rgba(217,119,87,.14);border:1.5px solid rgba(217,119,87,.5);color:#B4532F;border-radius:999px;padding:3px 16px;font-weight:700;font-size:.85em}
+.dr{display:grid;gap:calc(var(--u)*8px)}.dr p{display:grid;grid-template-columns:1fr 17% 33%;align-items:center;gap:16px;background:#F5F5F7;border-radius:14px;padding:calc(var(--u)*10px) calc(var(--u)*18px)}
+.dr p.h{background:none;padding:0 calc(var(--u)*18px);color:#8A8D95;font-size:.72em;font-weight:600}.dr .yn{justify-self:start;border-radius:999px;padding:1px 14px;font:700 .8em Manrope}.dr .y{background:rgba(217,119,87,.18)}.dr .n{border:1.5px dashed #8A8D95;color:#4F535D}
+.dr .rt{text-align:right}.dr p.h span:last-child{text-align:right}.dr p.on{background:#fff;border:2px solid #D97757}.dr p.on .rt{color:#C15F3C;font-weight:700}
+.gm{display:grid;grid-template-columns:1fr 1fr;gap:16px}.gm>div{border-radius:18px;padding:calc(var(--u)*18px) calc(var(--u)*20px);display:grid;gap:6px;align-content:start;font-size:.84em;background:#F5F5F7}.gm>div+div{background:#fff;border:1.5px solid #E2E2E6}
+.gm .gh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}.gm .gh b{font-weight:800;font-size:1.15em}.gm .gh .mono{font-size:.76em}
+.gm .gf{display:flex;align-items:center;gap:10px;margin-top:8px;padding-top:12px;border-top:1.5px solid #E2E2E6}.gm .gf em{font-style:normal;color:#8A8D95;font-size:.8em}.gm .gf .mono{background:#181C25;color:#fff;border-radius:8px;padding:2px 12px;font-weight:700}
+.tgc{background:#F5F5F7;border-radius:22px;padding:calc(var(--u)*16px) calc(var(--u)*22px) calc(var(--u)*20px);display:grid;gap:calc(var(--u)*12px)}.tgc p{margin:0}
+.tgh{display:flex;align-items:center;gap:12px;padding-bottom:calc(var(--u)*12px);border-bottom:1.5px solid #E2E2E6}.tgh .av{width:1.5em;height:1.5em;border-radius:50%;background:#181C25;box-shadow:inset 0 0 0 .38em #181C25,inset 0 0 0 1em #D97757}.tgh small{color:#8A8D95;font-size:.8em}
+.tgc .u{justify-self:end;background:#181C25;color:#fff;border-radius:18px 18px 6px 18px;padding:calc(var(--u)*10px) calc(var(--u)*20px);font-weight:700}
+.tgc .b{justify-self:start;max-width:86%;background:#fff;border:1.5px solid #E2E2E6;border-radius:18px 18px 18px 6px;padding:calc(var(--u)*12px) calc(var(--u)*20px);line-height:1.6;font-weight:500}
+.rg{display:grid;grid-template-columns:1fr 1fr;gap:14px}.rg p{display:grid;gap:4px;border-radius:16px;padding:calc(var(--u)*12px) calc(var(--u)*18px);border:1.5px solid #E2E2E6;background:#fff}.rg small{color:#8A8D95;font:600 .7em "Cascadia Mono",Consolas,monospace}
+.rg .fa{font-weight:700;text-align:right}.rg p.on{border:2px solid #D97757;background:rgba(217,119,87,.08)}.rg p:not(.on){opacity:.75}
+.an{display:grid;gap:calc(var(--u)*12px);background:#181C25;color:#A9ADB6;border-radius:18px;padding:calc(var(--u)*16px) calc(var(--u)*20px)}.an p{display:flex;align-items:center;justify-content:space-between;gap:20px}.ln2{flex:1;display:grid;gap:10px;justify-items:end}.ln2 i{display:block;width:100%;height:12px;border-radius:7px;background:#3A4050}.ln2 i.s{width:58%}
+.gmb{font-size:.84em}.cite{white-space:nowrap;display:inline-flex;align-items:center;gap:12px;background:#D97757;color:#181C25;border-radius:10px;padding:3px 14px}.cite b{font-weight:800}.cite .mono{font-size:.8em;font-weight:700}
 /* og layout */
+.og .req .fa{font-size:.84em}.og .panel:has(.rg),.og .panel:has(.dr){padding:calc(var(--u)*32px)}.og .dr+.code{padding:14px 22px}.og .gm>div{font-size:.8em}
 .og .panel{width:calc(var(--u)*700px)}
+.og .two>div{font-size:.8em}.og .tree>div{font-size:.86em}
 .og .word{display:none}
+.og .ogx{display:none}.og .pdfr{grid-template-columns:1fr 20%;gap:12px}.og .pdfr .json{font-size:.86em;padding:18px 20px}.og .panel:has(.eff){padding:calc(var(--u)*32px)}.og .eff{gap:4px}.og .rsp .tx{flex-wrap:nowrap}.og .rsp .tx .mono{width:auto}
 .og .title{position:absolute;right:var(--pad);left:auto;bottom:var(--pad);width:62%;direction:rtl;text-align:right;font:800 44px/1.5 Manrope,Vazirmatn;color:#181C25;text-wrap:balance}
 .og .band{bottom:calc(var(--pad) + 160px)}
 .og .brand{position:absolute;left:var(--pad);top:calc(var(--pad) + 74px);font:800 24px/1 Vazirmatn;direction:rtl;color:#4F535D}
@@ -148,7 +273,8 @@ function page(p, og) {
   const key = M[p.slug] ? p.slug : CLUSTER_FALLBACK[p.cluster] || 'claude-api';
   const m = M[key];
   const [w, h, u, pad] = og ? [1200, 630, 0.74, 56] : [1600, 900, 1, 80];
-  const title = String(p.title || '').replace(/[؟?].*$/, '؟').slice(0, 70);
+  const t0 = String(p.title || '').replace(/[؟?].*$/, '؟');
+  const title = t0.length <= 80 ? t0 : t0.slice(0, 80).replace(/\s+\S*$/, '') + '…'; // never cut mid-word
   return `<!doctype html><html><head><meta charset="utf-8"><style>:root{--w:${w}px;--h:${h}px;--u:${u};--pad:${pad}px}${CSS}</style></head>
 <body><div class="cv ${og ? 'og' : ''}"><div class="glow"></div><div class="grid"></div>
 ${og ? `<span class="pill"><i></i>${esc(p.cluster)}</span>` : ''}${MARK}
