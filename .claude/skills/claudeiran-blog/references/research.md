@@ -4,6 +4,15 @@ Everything here is evidence for one decision: which single article to write toda
 saw, with dates, in `docs/seo/blog-engine/research/<YYYY-MM-DD>.md`. Never invent a number; when a
 source is unavailable, write "unavailable: <why>" and decide on the rest.
 
+## 0. Audience psychology (read before choosing the primary keyword)
+
+The table in `docs/seo/blog-engine/content-calendar-2026-12.md` §2 is binding. Iranian developers type
+tool names in Latin script (Trends IR, 90 days to 2026-12-09: «claude code» 36 vs «کلود کد» 2), so
+titles and slugs lead with the English term. The query modifier tells the reader's stage and decides
+the article's shape: «چیست» = learning, «نصب / vscode / با پایتون» = acting, «vs / یا» = choosing, an
+error string = stuck and in a hurry (answer and diagnosis table first). Free / buy / cheap modifiers
+are excluded intents.
+
 ## 1. Google Search Console (strongest signal: our own queries)
 
 Use Claude in Chrome (the owner's signed-in Chrome). Open
@@ -68,7 +77,7 @@ Rate every candidate's **business value (BV, 1–5)** from the searcher's intent
 | 2 | general / consumer curiosity | کلود چیست، مقایسهٔ چت‌بات‌ها برای کاربر عادی |
 | 1 | navigational or download | claude download، کلود وب، ورود به Claude |
 
-**Gate: BV ≥ 3.** **Weekly mix:** of the 3 posts in a week, at least 2 must have BV ≥ 4; at most one BV 3
+**Gate: BV ≥ 3.** **Weekly mix:** the Wednesday post must have BV ≥ 4; the Saturday post may be one BV 3
 "reach" post (a trend topic that brings developers into the hub). Check log.md for this week's mix.
 Within a BV-3 topic, aim the angle at the API/team use (e.g. "Claude Desktop + MCP for teams", not
 "download Claude Desktop"), and choose the primary keyword with the strongest work intent among real

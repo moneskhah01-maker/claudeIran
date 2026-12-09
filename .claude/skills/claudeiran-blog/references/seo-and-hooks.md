@@ -67,3 +67,22 @@ ClaudeIran mark. Add a NEW entry to `M` for every post so no two covers match:
 `.json`, `.req/.res`, `.tokens`, `.meter`, `.caps`, `.tiers`, `.xml`, `.envs`, `.files`, `.hub`) or
 adding a few lines of CSS for a new motif. Keep the word to 1–2 short Latin words. Render with
 `node tools/covers.mjs <slug>`, then view both images; the OG title must not overflow.
+
+## Quality bar from the SEO master prompt (owner, 2026-12-08)
+
+Apply on every new or refreshed page; the reviewer pass (step 4 of the run) checks each line.
+- **Answer first:** the first 100–150 words answer the main intent; every H2 starts with a self-contained
+  answer sentence that still makes sense when quoted alone (AI answers, passage ranking).
+- **Information gain:** at least one thing the current top 5 Persian results lack (a working example, an
+  error-diagnosis table, a decision table, a checklist, a real screenshot or diagram), named in the brief.
+- **Entities, not repetition:** cover the related concepts the reader expects; no keyword density targets.
+- **E-E-A-T:** sources inline to official docs, an honest "آخرین بازبینی" date, no invented numbers,
+  experience shown through tested commands and real error messages.
+- **Title / meta:** primary keyword at the start, title ≤ 58 chars + brand, meta 120–155 chars with one
+  concrete reason to click; one primary keyword per page (check the keyword map before choosing).
+- **Images:** descriptive alt that describes the image (not the title repeated), width/height set,
+  covers 1600×900 and OG 1200×630; decorative images `alt=""`.
+- **Internal links:** descriptive anchors; link to the least-linked relevant pages first.
+- **Spam policies:** no scaled thin pages, no doorway variants of one topic, no fake freshness.
+- **QA before publish:** every number has a source or is removed; impressions are never called search
+  volume; no guarantee of rankings; prices and Iran-access topics absent.

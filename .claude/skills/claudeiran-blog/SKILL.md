@@ -1,6 +1,6 @@
 ---
 name: claudeiran-blog
-description: Research, write, illustrate, check and publish ONE new Persian article on the claudeiran.com blog, three times a week (Saturday, Monday, Wednesday 09:30 Tehran). Picks the topic from real demand (Search Console, Google Trends Iran, Google Autocomplete gl=ir/hl=fa, fresh Claude news), writes it in the house style with a strong hook and full on-page SEO, renders its cover with tools/covers.mjs, passes tools/blog/check.mjs and the strict build, then commits, deploys and requests indexing. Use when a scheduled run or the owner asks for a ClaudeIran blog post, the ClaudeIran content calendar, or the blog's keyword research. Not for mouneskhah.com or arc360.agency (the seo-engine skill), and never for editing what an existing post says.
+description: Research, write, illustrate, check and publish ONE new Persian article on the claudeiran.com blog twice a week (Saturday and Wednesday 09:30 Tehran), and on Monday refreshes up to two existing pages that Search Console shows in striking distance. Picks the topic from real demand (Search Console, Google Trends Iran, Google Autocomplete gl=ir/hl=fa, fresh Claude news), writes it in the house style with a strong hook and full on-page SEO, renders its cover with tools/covers.mjs, passes tools/blog/check.mjs and the strict build, then commits, deploys and requests indexing. Use when a scheduled run or the owner asks for a ClaudeIran blog post, the ClaudeIran content calendar, or the blog's keyword research. Not for mouneskhah.com or arc360.agency (the seo-engine skill), and never for editing what an existing post says.
 ---
 
 # ClaudeIran blog engine
@@ -16,20 +16,31 @@ Read before writing anything:
 - `references/research.md` — where the data comes from and how to score topics
 - `references/seo-and-hooks.md` — the hook, on-page SEO, internal links, cover motif
 - `references/publish.md` — build, commit, deploy, verify, index, log
+- `docs/seo/blog-engine/content-calendar-2026-12.md` — today's planned topic, the audience-psychology
+  table and the refresh routine (binding plan; re-check its evidence before writing)
+- `docs/seo/gozaresh-seo-2026-12-08.html` §4 and §7 — keyword map (one primary keyword per page) and
+  the title/meta standard
 - `docs/seo/blog-engine/backlog.md` and the last 10 lines of `docs/seo/blog-engine/log.md`
 
-## Cadence (decided 2026-12-05)
+## Cadence (revised 2026-12-09, owner request + SEO audit)
 
-**Saturday, Monday, Wednesday at 09:30 Asia/Tehran**, one article per scheduled run, max 3 scheduled
-posts per rolling 7 days, max 1 scheduled post per 24 h. Extra posts the owner asks for directly (as on
-2026-12-05) are outside these limits and do not cancel the next scheduled run. Why: Saturday opens the Iranian work week and Monday/Wednesday space the posts two
-days apart, so each gets crawled and shared before the next; they also avoid arc360's post days
-(Sun/Tue/Thu) so the two engines never run at the same time on this PC. 09:30 puts the post live as
-the developer audience starts the work day, and leaves the day for Google to crawl it. No runs on
-Thursday/Friday (weekend; lowest B2B reading).
+**Saturday and Wednesday 09:30 Asia/Tehran: one new article each. Monday 09:30: refresh day, no new article.**
+Max 2 scheduled new posts per rolling 7 days, max 1 per 24 h. Saturday is the "reach" slot (BV 3 allowed:
+the Claude Code ecosystem, which has the largest demand in Iran); Wednesday is the "value" slot (BV >= 4:
+building, integrating and budgeting with the Claude API). Why fewer new posts than before: 16 posts in the
+first 16 days, flat site impressions, no backlinks yet and the pre-announced December core update, so depth
+per page now matters more than count (content-calendar-2026-12.md §1, which also holds the stop rule).
+Saturday opens the Iranian work week and Wednesday is the last full working day; no runs Thursday/Friday.
+Extra posts the owner asks for directly are outside these limits.
 
-A run that starts late (PC was off) still publishes that day if it is before 20:00 Tehran; otherwise
-it logs `SKIPPED late` and the next slot takes over. Never publish two posts to catch up.
+A run that starts late (PC was off) still runs that day if it is before 20:00 Tehran; otherwise it logs
+`SKIPPED late` and the next slot takes over. Never publish two posts to catch up.
+
+**Monday refresh mode** (content-calendar-2026-12.md §4): pick up to two URLs at position 4–30, or with
+impressions and no clicks (GSC, 28 days); compare each with its live SERP; add what the reader is missing
+(a direct answer, a missing section, a table, a code sample, an FAQ, internal links); keep the slug and the
+primary keyword; change `updated` only for a real content change; run the same gates; publish; request
+indexing; log `REFRESHED <slug> — <what was added and why>`.
 
 ## The run
 
@@ -39,9 +50,11 @@ it logs `SKIPPED late` and the next slot takes over. Never publish two posts to 
 1. **Research** (references/research.md): Search Console (last 28 days), Autocomplete (`node
    tools/blog/suggest.mjs --expand …`), Google Trends Iran, Claude news since the last run, and a
    SERP check of the top 3 candidates. Write the evidence to `docs/seo/blog-engine/research/<date>.md`.
-2. **Choose** for targeted traffic, not raw volume: rate each candidate's business value (BV, who is
+2. **Choose.** Start from today's row in content-calendar-2026-12.md and keep it if its evidence still
+   holds (re-check Autocomplete and the live SERP today); otherwise use the calendar's alternatives.
+   Choose for targeted traffic, not raw volume: rate each candidate's business value (BV, who is
    searching: API builders 5 … download/navigational 1; research.md §7), drop BV < 3, keep the weekly
-   mix (≥ 2 of 3 posts with BV ≥ 4), pick a high-yield real-query primary keyword (§8), then take the
+   mix (the Wednesday post has BV ≥ 4), pick a high-yield real-query primary keyword (§8), then take the
    highest `2×BV + demand + (6 − difficulty) + freshness`. Trending Claude news (new model,
    feature, product) that fits the hub gets +2 freshness. If the top pick fails a gate, take the next;
    after three failures stop with `BLOCKED` and the reasons. Never pick an excluded intent, a topic an
@@ -71,8 +84,9 @@ it logs `SKIPPED late` and the next slot takes over. Never publish two posts to 
 
 ## Hard rules
 
-- Create-only: never delete or rewrite a published post, never change site design, templates or
-  other pages. Allowed paths: `content/blog/<new>.md`, `public/img/blog/<new>*`, `public/og/<new>.jpg`,
+- New-post runs are create-only. Monday refresh runs may extend existing posts as described in
+  Cadence (never remove correct content, never change slugs or primary keywords). Never change site
+  design, templates or other pages. Allowed paths: `content/blog/<new>.md`, `public/img/blog/<new>*`, `public/og/<new>.jpg`,
   the new motif in `tools/covers.mjs`, one back-link sentence in ≤2 older posts, `docs/seo/blog-engine/**`.
 - Honesty rules of `docs/seo/article-format.md` are absolute: no prices, no invented stats, quotes,
   customers or dates; no "Claude in Iran", VPN, account buying or bypassing regional limits;

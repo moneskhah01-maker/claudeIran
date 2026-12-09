@@ -11,6 +11,8 @@ limit). Monday and Wednesday runs go ahead as scheduled and must be BV ≥ 4.
 
 Published 2026-12-05 and removed from this list: ساخت چت بات با پایتون, context window چیست.
 Published to main 2026-12-07 and removed: Claude API errors (claude-api-errors).
+Published 2026-12-09: n8n claude (n8n-claude). From 2026-12-09 the order of new posts follows
+`content-calendar-2026-12.md` (Sat reach / Wed value / Mon refresh); this table is the pool of alternatives.
 
 | # | topic | primary keyword (real query) | BV | score | evidence (date) |
 |---|---|---|---|---|---|
