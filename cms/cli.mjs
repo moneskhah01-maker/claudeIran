@@ -1,6 +1,7 @@
 // Owner commands for the content panel, run on the server as the site user:
 //   node cms/cli.mjs owner-invite --email you@example.com --name "Your name"   → one-time setup link (72 h)
 //   node cms/cli.mjs token --name content-engine --scope ingest --days 120       → prints the token once
+//   node cms/cli.mjs autopilot on|off|status                                     → the owner's autopilot switch
 //   node cms/cli.mjs users                                                       → list accounts
 // It reads CMS_DATA and ADMIN_HOST from the environment (/etc/claudeiran.env).
 import { randomBytes } from 'node:crypto';
@@ -35,9 +36,13 @@ if (cmd === 'owner-invite') {
   await store.tokens.update(list => { list.push({ id: newId(6), name: String(arg('name') || scope).slice(0, 60), scope, created: nowIso(), expires: new Date(Date.now() + days * 86400e3).toISOString(), revoked: false, hash: tokenHash(token), lastUsed: null }); return list; });
   await store.audit({ actor: 'cli', action: 'token.create', scope });
   console.log(token);
+} else if (cmd === 'autopilot') {
+  const v = rest[0];
+  if (v === 'on' || v === 'off') { await store.settings.update(x => ({ ...x, autopilot: v === 'on', autopilotBy: 'cli', autopilotAt: nowIso() })); await store.audit({ actor: 'cli', action: v === 'on' ? 'autopilot.on' : 'autopilot.off' }); }
+  console.log('autopilot:', (await store.settings.read()).autopilot ? 'on' : 'off');
 } else if (cmd === 'users') {
   for (const u of await store.users.read()) console.log(u.role.padEnd(9), u.email, u.passwordHash ? 'active' : 'invite pending', u.disabled ? 'DISABLED' : '');
 } else {
-  console.error('usage: cli.mjs owner-invite --email E [--name N] | token --scope ingest|export [--name N] [--days D] | users');
+  console.error('usage: cli.mjs owner-invite --email E [--name N] | token --scope ingest|export [--name N] [--days D] | autopilot on|off|status | users');
   process.exit(1);
 }
