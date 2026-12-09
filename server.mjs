@@ -13,7 +13,8 @@ import { fileURLToPath } from 'node:url';
 import { createAdmin } from './admin.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const DIST = path.join(ROOT, 'dist');
+// SITE_DIST points through the `current` symlink, so a release the publisher swaps in is served at once.
+const DIST = process.env.SITE_DIST ? path.resolve(process.env.SITE_DIST) : path.join(ROOT, 'dist');
 const DATA_DIR = path.join(ROOT, 'data');
 const DATA = path.join(DATA_DIR, 'waitlist.json');
 const SYNC_STATE = path.join(DATA_DIR, 'sheet-sync.json');
@@ -38,7 +39,7 @@ const TYPES = {
   '.md': 'text/markdown; charset=utf-8', '.zip': 'application/zip', '.mp4': 'video/mp4', '.webm': 'video/webm',
 };
 const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.json', '.svg', '.ttf', '.txt', '.xml', '.webmanifest', '.md']);
-const SEC = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN' };
+const SEC = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN', 'Content-Security-Policy': "script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'" };
 
 const ROLES = new Set(['developer', 'founder', 'product', 'it', 'finance', 'other']);
 const SOURCES = new Set(['section', 'header', 'blog', 'services']);
@@ -257,19 +258,55 @@ async function serveStatic(req, res) {
   const cache = hashed ? 'public, max-age=31536000, immutable' : (ext === '.woff2' || ext === '.ttf' || ext === '.webp') ? 'public, max-age=86400' : 'no-cache';
   const type = TYPES[ext] || 'application/octet-stream';
   const data = await readFile(file);
-  if (COMPRESSIBLE.has(ext)) return send(req, res, 200, data, type, { 'Cache-Control': cache });
+  // the console demo is a hand-written page with one inline script; nothing from the CMS is ever on it
+  const csp = path.basename(file) === 'console.html' ? { 'Content-Security-Policy': "script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'" } : {};
+  if (COMPRESSIBLE.has(ext)) return send(req, res, 200, data, type, { 'Cache-Control': cache, ...csp });
   res.writeHead(200, { 'Content-Type': type, 'Cache-Control': cache, ...SEC });
   res.end(req.method === 'HEAD' ? undefined : data);
 }
 
+/* ---------- content panel (admin host only) ---------- */
+// The panel lives on its own host (ADMIN_HOST, e.g. admin.claudeiran.com) so nothing published on the
+// public site can reach its API. It stays off unless ADMIN_HOST and CMS_SECRET_KEY are set.
+const ADMIN_HOST = (process.env.ADMIN_HOST || '').toLowerCase();
+let cms = null;
+if (ADMIN_HOST && process.env.CMS_SECRET_KEY) {
+  const { createCms } = await import('./cms/api.mjs');
+  cms = createCms({ root: process.env.SITE_ROOT || ROOT, dataDir: process.env.CMS_DATA || path.join(ROOT, 'data', 'cms'), adminHost: ADMIN_HOST, send });
+  console.log(`[cms] panel on ${ADMIN_HOST}`);
+} else console.log('[cms] ADMIN_HOST / CMS_SECRET_KEY not set — content panel is off');
+const PANEL_DIR = path.join(ROOT, 'admin');
+const PANEL_HEADERS = {
+  'X-Robots-Tag': 'noindex, nofollow', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store',
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  'Cross-Origin-Opener-Policy': 'same-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+};
+const PANEL_FILES = { '/cms-static/app.js': 'app.js', '/cms-static/app.css': 'app.css', '/cms-static/preview.css': 'preview.css' };
+async function handlePanel(req, res) {
+  const url = new URL(req.url, 'http://x');
+  if (url.pathname.startsWith('/api/cms/')) return cms.handle(req, res);
+  if (url.pathname.startsWith('/api/admin/')) return handleAdmin(req, res);
+  if (req.method !== 'GET' && req.method !== 'HEAD') return send(req, res, 405, 'Method not allowed', 'text/plain; charset=utf-8', PANEL_HEADERS);
+  if (PANEL_FILES[url.pathname]) {
+    const f = path.join(PANEL_DIR, PANEL_FILES[url.pathname]);
+    return send(req, res, 200, await readFile(f), TYPES[path.extname(f)], { ...PANEL_HEADERS, 'Cache-Control': 'no-cache' });
+  }
+  const font = url.pathname.match(/^\/fonts\/([A-Za-z0-9-]+\.woff2)$/);
+  if (font && existsSync(path.join(DIST, 'fonts', font[1]))) return send(req, res, 200, await readFile(path.join(DIST, 'fonts', font[1])), 'font/woff2', { 'Cache-Control': 'public, max-age=86400' });
+  if (url.pathname === '/' || url.pathname === '/setup') return send(req, res, 200, await readFile(path.join(PANEL_DIR, 'index.html')), 'text/html; charset=utf-8', PANEL_HEADERS);
+  return send(req, res, 404, 'Not found', 'text/plain; charset=utf-8', PANEL_HEADERS);
+}
+
 http.createServer(async (req, res) => {
   try {
+    if (cms && String(req.headers.host || '').toLowerCase() === ADMIN_HOST) return await handlePanel(req, res);
     if (req.url.startsWith('/api/waitlist')) {
       if (req.method !== 'POST') return send(req, res, 405, { ok: false, error: 'method_not_allowed' });
       return await handleWaitlist(req, res);
     }
-    if (req.url.startsWith('/api/admin/')) return await handleAdmin(req, res);
-    if (/^\/admin\/?(\?.*)?$/.test(req.url)) return await serveAdminPage(req, res);
+    // once the panel host exists, the owner's waitlist API is only served there
+    if (!ADMIN_HOST && req.url.startsWith('/api/admin/')) return await handleAdmin(req, res);
+    if (!ADMIN_HOST && /^\/admin\/?(\?.*)?$/.test(req.url)) return await serveAdminPage(req, res);
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(req, res, 405, 'Method not allowed', 'text/plain; charset=utf-8');
     return await serveStatic(req, res);
   } catch (e) {

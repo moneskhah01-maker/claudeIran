@@ -1,0 +1,9 @@
+[Unit]
+Description=Run the claudeiran.com publisher when the panel requests "publish now"
+
+[Path]
+PathModified=/var/lib/claudeiran/cms/requests/publish
+Unit=claudeiran-publish.service
+
+[Install]
+WantedBy=multi-user.target

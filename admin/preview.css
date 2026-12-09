@@ -1,0 +1,27 @@
+/* Preview of a post inside the panel (sandboxed iframe, no scripts). Close to the site's article style. */
+@font-face{font-family:Vazirmatn;src:url(/fonts/Vazirmatn-fa.woff2) format("woff2");font-weight:100 900}
+body{margin:0;background:#fff;color:#181C25;font:17px/2 Vazirmatn,Tahoma,sans-serif}
+.prose{max-width:740px;margin:0 auto;padding:24px 22px 60px}
+.cover{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;background:#F5F5F7}
+h1{font-size:30px;line-height:1.5;margin:18px 0}
+h2{font-size:23px;line-height:1.6;margin:34px 0 10px}
+h3{font-size:19px;margin:24px 0 8px}
+.h-anchor{display:none}
+p,li{color:#2B2F38}
+a{color:#B4532F}
+code{direction:ltr;unicode-bidi:isolate;background:#F5F5F7;border-radius:6px;padding:1px 6px;font-size:.88em}
+figure.code{margin:16px 0;background:#181C25;border-radius:12px;overflow:hidden}
+figure.code figcaption{color:#A9ADB6;font:12px Consolas,monospace;padding:6px 12px;display:flex;justify-content:space-between}
+figure.code figcaption button{display:none}
+figure.code pre{margin:0;padding:12px 14px;overflow:auto;color:#F1F1F4;font:13.5px/1.7 Consolas,monospace;text-align:left}
+figure.code code{background:none;padding:0;color:inherit}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid #E2E2E6;padding:8px;text-align:right;vertical-align:top}
+th{background:#F5F5F7}
+.callout{border-radius:14px;padding:12px 16px;margin:16px 0;background:#F5F5F7}
+.callout-warn{background:#FBEEE8}
+blockquote{border-inline-start:3px solid #D97757;margin:16px 0;padding:4px 14px;color:#4F535D}
+.faq details{border-bottom:1px solid #E2E2E6;padding:8px 0}
+.faq summary{font-weight:700}
+.err{color:#B4232A;background:#FBE3E4;padding:10px;border-radius:10px}

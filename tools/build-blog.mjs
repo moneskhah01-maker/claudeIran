@@ -4,66 +4,15 @@
 // Format of an article: docs/seo/article-format.md
 import { writeFileSync, mkdirSync, readdirSync, rmSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { Marked } from 'marked';
+import { assertSafeHtml } from './lib/markdown.mjs';
+import { parseFile, renderBody, splitFaq, readMinutes, marked } from './lib/blog-core.mjs';
 import { ROOT, SITE, BRAND, esc, strip, tt, faNum, jalali, jsonLd, RLM, LRI, PDI, fixText, fixHtml, ARROW, head, topbar, footer, ctaBand } from './lib/site.mjs';
 
 const SRC = path.join(ROOT, 'content', 'blog');
 const OUT = path.join(ROOT, 'blog');
 const CLUSTER_ORDER = ['مبانی', 'هزینه و توکن', 'مدل‌ها', 'مقایسه', 'توسعه', 'امنیت'];
 
-/* ---------- parsing ---------- */
-function parseFile(file) {
-  const raw = readFileSync(file, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
-  const m = raw.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
-  if (!m) throw new Error(`${path.basename(file)}: missing frontmatter`);
-  const fm = {};
-  for (const line of m[1].split('\n')) {
-    const k = line.match(/^([A-Za-z]+):\s*(.*?)\s*$/);
-    if (k) fm[k[1]] = k[2].replace(/\s+\(.*\)$/, '');
-  }
-  for (const key of ['slug', 'title', 'description', 'cluster', 'date']) if (!fm[key]) throw new Error(`${path.basename(file)}: frontmatter "${key}" is required`);
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(fm.slug)) throw new Error(`${fm.slug}: slug must be latin kebab-case`);
-  for (const k of ['title', 'seoTitle', 'description', 'excerpt']) if (fm[k]) fm[k] = fixText(fm[k]);
-  return { ...fm, featured: fm.featured === 'true', keywords: (fm.keywords || '').split(/[,،]/).map(s => s.trim()).filter(Boolean), updated: fm.updated || fm.date, body: m[2].trim() };
-}
-
-const marked = new Marked({ gfm: true, breaks: false });
-function slugifyHeading(text, used) {
-  let id = strip(text).split(RLM).join('').split(LRI).join('').split(PDI).join('').replace(/[«»"'`:؟?!.,،؛;()[\]{}\/\\|<>*+=#%^&~]/g, '').trim().replace(/\s+/g, '-').replace(/-+/g, '-').toLowerCase().slice(0, 64) || 'section';
-  let n = id, i = 2; while (used.has(n)) n = `${id}-${i++}`; used.add(n); return n;
-}
-function renderBody(md) {
-  let html = fixHtml(marked.parse(md));
-  const used = new Set(), toc = [];
-  html = html.replace(/<h([23])>([\s\S]*?)<\/h\1>/g, (_, lvl, inner) => {
-    const id = slugifyHeading(inner, used);
-    if (lvl === '2') toc.push({ id, text: strip(inner) });
-    return `<h${lvl} id="${id}"><a class="h-anchor" href="#${id}" aria-hidden="true" tabindex="-1">#</a>${inner}</h${lvl}>`;
-  });
-  // code blocks: language label + copy button, always LTR
-  html = html.replace(/<pre><code(?: class="language-([\w+-]+)")?>([\s\S]*?)<\/code><\/pre>/g, (_, lang = '', code) => {
-    const label = { js: 'JavaScript', javascript: 'JavaScript', ts: 'TypeScript', typescript: 'TypeScript', py: 'Python', python: 'Python', bash: 'Terminal', sh: 'Terminal', shell: 'Terminal', curl: 'Terminal', json: 'JSON', xml: 'XML', text: 'Text', txt: 'Text', prompt: 'Prompt', yaml: 'YAML', env: '.env', http: 'HTTP' }[lang.toLowerCase()] || (lang ? lang.toUpperCase() : 'CODE');
-    return `<figure class="code" dir="ltr"><figcaption><span>${label}</span><button type="button" class="code-copy" data-copy aria-label="کپی کد"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button></figcaption><pre><code${lang ? ` class="language-${lang}"` : ''}>${code}</code></pre></figure>`;
-  });
-  html = html.replace(/<table>/g, '<div class="table-wrap" tabindex="0" role="region" aria-label="جدول"><table>').replace(/<\/table>/g, '</table></div>');
-  html = html.replace(/<blockquote>\s*([\s\S]*?)<\/blockquote>/g, (_, inner) => {
-    const k = inner.match(/^<p><strong>(نکته|هشدار|خلاصه|مثال)[:：]?<\/strong>/);
-    const kind = k ? { 'نکته': 'tip', 'هشدار': 'warn', 'خلاصه': 'sum', 'مثال': 'ex' }[k[1]] : 'quote';
-    return kind === 'quote' ? `<blockquote>${inner}</blockquote>` : `<aside class="callout callout-${kind}">${inner}</aside>`;
-  });
-  html = html.replace(/<a href="(https?:\/\/[^"]+)"/g, '<a href="$1" target="_blank" rel="noopener"');
-  return { html, toc };
-}
-function splitFaq(md) {
-  const m = md.match(/\n##\s*(?:سؤالات|سوالات|پرسش‌های)\s*(?:متداول|رایج)\s*\n([\s\S]*)$/);
-  if (!m) return { body: md, faq: [] };
-  const faq = m[1].split(/^###\s+/m).map(s => s.trim()).filter(Boolean).map(block => {
-    const [q, ...rest] = block.split('\n');
-    return { q: fixText(q.trim()), a: rest.join('\n').trim() };
-  }).filter(x => x.q && x.a);
-  return { body: md.slice(0, m.index), faq };
-}
-const readMinutes = html => Math.max(3, Math.round(strip(html).split(/\s+/).length / 200));
+/* parsing and rendering: tools/lib/blog-core.mjs */
 
 // covers come from tools/covers.mjs (public/img/blog/<slug>.webp + -800.webp, public/og/<slug>.jpg)
 const hasCover = slug => existsSync(path.join(ROOT, 'public', 'img', 'blog', `${slug}.webp`));
@@ -106,7 +55,7 @@ function relatedOf(posts) {
 function articlePage(p, posts) {
   const url = `${SITE}/blog/${p.slug}/`;
   const related = relatedOf(posts).get(p.slug);
-  const faqHtml = p.faq.length ? `<section class="post-faq" aria-labelledby="faq-h"><h2 id="faq-h"><a class="h-anchor" href="#faq-h" aria-hidden="true" tabindex="-1">#</a>سؤالات متداول</h2><div class="qa">${p.faq.map(f => `<details name="post-faq"><summary>${esc(f.q)}<span class="plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></summary><div class="qa-a">${fixHtml(marked.parseInline(f.a))}</div></details>`).join('')}</div></section>` : '';
+  const faqHtml = p.faq.length ? `<section class="post-faq" aria-labelledby="faq-h"><h2 id="faq-h"><a class="h-anchor" href="#faq-h" aria-hidden="true" tabindex="-1">#</a>سؤالات متداول</h2><div class="qa">${p.faq.map(f => `<details name="post-faq"><summary>${esc(f.q)}<span class="plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></summary><div class="qa-a">${fixHtml(assertSafeHtml(marked.parseInline(f.a), `${p.slug} FAQ`))}</div></details>`).join('')}</div></section>` : '';
   const toc = [...p.toc, ...(p.faq.length ? [{ id: 'faq-h', text: 'سؤالات متداول' }] : [])];
   const ld = { '@context': 'https://schema.org', '@graph': [
     { '@type': 'BlogPosting', '@id': `${url}#article`, headline: p.title, description: p.description, inLanguage: 'fa-IR', datePublished: p.date, dateModified: p.updated, mainEntityOfPage: url, url, image: existsSync(path.join(ROOT, 'public', 'og', `${p.slug}.jpg`)) ? `${SITE}/og/${p.slug}.jpg` : `${SITE}/og-image.png`, keywords: p.keywords.join(', '), articleSection: p.cluster, wordCount: p.words, timeRequired: `PT${p.minutes}M`,
