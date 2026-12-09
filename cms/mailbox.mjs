@@ -9,6 +9,7 @@
 // same gates, the same "people always win" rules and the same slot checks as any other submission.
 // Env (/etc/claudeiran.env): MAILBOX_REMOTE (git@github.com:owner/repo.git), CMS_MAILBOX_TOKEN.
 import { execFile } from 'node:child_process';
+import http from 'node:http';
 import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, writeFile, rm } from 'node:fs/promises';
 import path from 'node:path';
@@ -24,11 +25,17 @@ const log = (...a) => console.log(new Date().toISOString(), ...a);
 
 const env = { ...process.env, HOME: DIR, GIT_SSH_COMMAND: `ssh -i ${KEY} -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=${path.join(DIR, 'ssh', 'known_hosts')}` };
 const git = (...args) => new Promise((res, rej) => execFile('git', ['-c', 'user.name=claudeiran-server', '-c', 'user.email=server@claudeiran.invalid', ...args], { cwd: REPO, env, timeout: 120e3 }, (e, out, err) => (e ? rej(new Error(`git ${args[0]}: ${err || e.message}`)) : res(out))));
-const api = async (p, opts = {}) => {
-  const r = await fetch(API + p, { ...opts, headers: { Host: HOST, Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json', ...(opts.headers || {}) } });
-  let body = null; try { body = await r.json(); } catch {}
-  return { status: r.status, body };
-};
+// node:http, not fetch: fetch drops a custom Host header, and the panel only answers on ADMIN_HOST
+const api = (p, { method = 'GET', body } = {}) => new Promise((res, rej) => {
+  const u = new URL(API + p);
+  const req = http.request({ hostname: u.hostname, port: u.port, path: u.pathname + u.search, method, timeout: 60e3,
+    headers: { Host: HOST, Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json', ...(body ? { 'Content-Length': Buffer.byteLength(body) } : {}) } }, r => {
+    let data = ''; r.setEncoding('utf8'); r.on('data', c => (data += c));
+    r.on('end', () => { let json = null; try { json = JSON.parse(data); } catch {} res({ status: r.statusCode, body: json }); });
+  });
+  req.on('timeout', () => req.destroy(new Error('timeout'))); req.on('error', rej);
+  if (body) req.write(body); req.end();
+});
 
 if (!REMOTE || !TOKEN) { log('MAILBOX_REMOTE or CMS_MAILBOX_TOKEN not set; nothing to do'); process.exit(0); }
 await mkdir(DIR, { recursive: true });
