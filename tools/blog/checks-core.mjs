@@ -1,7 +1,7 @@
 // Publication gates for one ClaudeIran article, shared by tools/blog/check.mjs (CLI) and the CMS.
 // Rules: docs/seo/article-format.md and .claude/skills/claudeiran-blog/references/seo-and-hooks.md.
 export const CLUSTERS = ['مبانی', 'هزینه و توکن', 'مدل‌ها', 'مقایسه', 'توسعه', 'امنیت'];
-export const OFFICIAL = /^https:\/\/((docs|platform|code|support|www)\.)?(claude\.com|anthropic\.com)(\/|$)|^https:\/\/([\w-]+\.)*modelcontextprotocol\.io(\/|$)|^https:\/\/github\.com\/(anthropics|modelcontextprotocol)\//;
+export const OFFICIAL = /^https:\/\/((docs|platform|code|support|privacy|trust|status|www)\.)?(claude\.com|anthropic\.com)(\/|$)|^https:\/\/([\w-]+\.)*modelcontextprotocol\.io(\/|$)|^https:\/\/github\.com\/(anthropics|modelcontextprotocol)\//;
 export const EXCLUDED = /خرید اکانت|خرید اشتراک|اکانت (اشتراکی|شریکی|مشترک|آماده)|فیلترشکن|\bVPN\b|پروکسی|تغییر IP|شمارهٔ? مجازی|رفع تحریم|دور زدن|(Claude|کلود|کلاد)(\s+API)? (در|از) ایران|رایگان و نامحدود|نامحدود|کرک/i;
 export const BANNED_OPENERS = /^(در این مقاله|امروزه|در دنیای|همان‌?طور که (می‌?دانید|می دانید)|هوش مصنوعی یکی از|با پیشرفت|در عصر)/;
 export const PRICE = /(\$\s?\d)|(\d[\d,.]*\s?(دلار|تومان|ریال|USD))|([۰-۹][۰-۹٬,.]*\s?(دلار|تومان|ریال))/;
