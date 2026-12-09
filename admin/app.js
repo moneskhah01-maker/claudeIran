@@ -59,6 +59,7 @@ function renderLogin(note = '') {
     try {
       if (!ticket) {
         const r = await api('/login', { method: 'POST', body: { email: email.value, password: pass.value } });
+        if (r.ok) { await boot(); return; } // two-step login is off on this server
         ticket = r.ticket; step2.hidden = false; email.disabled = pass.disabled = true; btn.textContent = 'تأیید کد'; code.focus();
       } else {
         await api('/login/totp', { method: 'POST', body: { ticket, code: code.value } });
@@ -68,7 +69,7 @@ function renderLogin(note = '') {
     btn.disabled = false;
   } },
     h('h1', {}, 'پنل محتوای کلاود ایران'),
-    h('p', {}, 'ورود با ایمیل، رمز و کد دومرحله‌ای.'),
+    h('p', {}, 'ورود با ایمیل و رمز.'),
     note ? h('div', { class: 'msg info' }, note) : null, msg,
     h('label', {}, 'ایمیل', email), h('label', {}, 'رمز', pass), step2, btn);
   clear(app).append(h('div', { class: 'auth' }, form));
@@ -85,10 +86,11 @@ function renderSetup(invite) {
     if (p1.value !== p2.value) return msg.append(h('div', { class: 'msg err' }, 'دو رمز یکی نیستند.'));
     try {
       const r = await api('/setup', { method: 'POST', body: { invite, password: p1.value } });
+      if (r.ok) { history.replaceState(null, '', '/'); await boot(); return; } // two-step login is off
       step2(r);
     } catch (e) { msg.append(errBox(e)); }
   } },
-    h('h1', {}, 'ساخت حساب'), h('p', {}, 'رمزی دست‌کم ۱۲ نویسه بگذارید. در قدم بعد، ورود دومرحله‌ای را با یک برنامهٔ احراز هویت (مثل Google Authenticator یا Microsoft Authenticator) روشن می‌کنید.'),
+    h('h1', {}, 'ساخت حساب'), h('p', {}, 'رمزی دست‌کم ۱۲ نویسه بگذارید. بعد از ثبت، مستقیم وارد پنل می‌شوید.'),
     msg, h('label', {}, 'رمز تازه', p1), h('label', {}, 'تکرار رمز', p2), h('button', { class: 'btn primary', type: 'submit' }, 'ادامه'));
   function step2({ ticket, secret, uri }) {
     const code = h('input', { inputmode: 'numeric', autocomplete: 'one-time-code', dir: 'ltr', maxlength: 6, required: true });
@@ -386,7 +388,7 @@ async function tokens() {
   return h('div', {}, h('h1', { class: 'page' }, 'توکن‌های ایجنت'),
     h('p', { class: 'muted' }, 'ایجنت تولید محتوا با توکن ingest فقط می‌تواند پیش‌نویس بفرستد؛ تأیید و انتشار همیشه کار تیم است.'),
     h('div', { class: 'card tw' }, h('table', {}, h('thead', {}, h('tr', {}, ['نام', 'دامنه', 'ساخته‌شده', 'انقضا', 'آخرین استفاده', ''].map(t => h('th', {}, t)))), h('tbody', {}, r.tokens.map(t => h('tr', {}, h('td', {}, t.name), h('td', {}, t.scope), h('td', {}, day(t.created)), h('td', {}, day(t.expires)), h('td', {}, day(t.lastUsed)), h('td', {}, t.revoked ? 'باطل‌شده' : h('button', { class: 'btn danger', onclick: async () => { if (!confirm('این توکن باطل شود؟')) return; await api(`/tokens/${t.id}`, { method: 'DELETE' }); go('tokens'); } }, 'ابطال'))))))),
-    h('div', { class: 'card' }, h('h2', {}, 'توکن تازه'), out, h('div', { class: 'grid g3' }, h('label', {}, 'نام', name), h('label', {}, 'دامنه', scope), h('label', {}, 'اعتبار (روز)', days), h('label', {}, 'کد دومرحله‌ای', code)),
+    h('div', { class: 'card' }, h('h2', {}, 'توکن تازه'), out, h('div', { class: 'grid g3' }, h('label', {}, 'نام', name), h('label', {}, 'دامنه', scope), h('label', {}, 'اعتبار (روز)', days), ME.totp ? h('label', {}, 'کد دومرحله‌ای', code) : null),
       h('button', { class: 'btn primary', onclick: async () => { try { const x = await api('/tokens', { method: 'POST', body: { name: name.value, scope: scope.value, days: Number(days.value), code: code.value } }); clear(out).append(h('div', { class: 'msg ok' }, 'توکن فقط همین یک بار نشان داده می‌شود:', h('div', { class: 'secret' }, x.token))); } catch (e) { if (!e.silent) clear(out).append(errBox(e)); } } }, 'ساخت توکن')));
 }
 async function waitlist() {
@@ -404,7 +406,7 @@ async function account() {
   const out = h('div');
   return h('div', {}, h('h1', { class: 'page' }, 'حساب من'),
     h('div', { class: 'card' }, h('p', {}, ME.user.email, ' · ', ROLE_FA[ME.user.role]), h('h2', {}, 'تغییر رمز'), out,
-      h('div', { class: 'grid g3' }, h('label', {}, 'رمز فعلی', cur), h('label', {}, 'رمز تازه (دست‌کم ۱۲ نویسه)', p1), h('label', {}, 'کد دومرحله‌ای', code)),
+      h('div', { class: 'grid g3' }, h('label', {}, 'رمز فعلی', cur), h('label', {}, 'رمز تازه (دست‌کم ۱۲ نویسه)', p1), ME.totp ? h('label', {}, 'کد دومرحله‌ای', code) : null),
       h('button', { class: 'btn primary', onclick: async () => { try { await api('/password', { method: 'POST', body: { current: cur.value, password: p1.value, code: code.value } }); clear(out).append(h('div', { class: 'msg ok' }, 'رمز عوض شد و نشست‌های دیگر بسته شدند.')); } catch (e) { if (!e.silent) clear(out).append(errBox(e)); } } }, 'تغییر رمز')));
 }
 

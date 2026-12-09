@@ -19,6 +19,7 @@ const HOST = `127.0.0.1:${PORT}`;
 const BASE = `http://${HOST}`;
 const DATA = mkdtempSync(path.join(tmpdir(), 'cms-test-'));
 process.env.CMS_SECRET_KEY = randomBytes(32).toString('base64');
+process.env.CMS_TOTP = 'on';
 let srv;
 
 before(async () => {

@@ -19,6 +19,10 @@ const NOTE_DATE = /(آخرین بازبینی\s*\()([^)]*)(\))/;
 
 const err = (code, message, extra) => Object.assign(new Error(message), { code, extra });
 
+// Two-step login (TOTP) is a server setting: CMS_TOTP=on turns it on. The owner chose
+// email + password only on 2026-12-09, so it is off unless the env says otherwise.
+const TOTP = process.env.CMS_TOTP === 'on';
+
 export function createCms({ root, dataDir, adminHost, send }) {
   const store = createStore(dataDir);
   const secure = !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(adminHost);
@@ -67,7 +71,7 @@ export function createCms({ root, dataDir, adminHost, send }) {
     const now = Date.now();
     if (!s || now - s.seen > IDLE_MS || now - s.created > ABS_MS) return null;
     const user = (await store.users.read()).find(u => u.id === s.uid);
-    if (!user || user.disabled || !user.passwordHash || !user.totpSecret) return null;
+    if (!user || user.disabled || !user.passwordHash || (TOTP && !user.totpSecret)) return null;
     if (now - s.seen > 60e3) store.sessions.update(all => { if (all[key]) all[key].seen = now; return all; }).catch(() => {});
     return { user, key, csrf: s.csrf };
   }
@@ -207,7 +211,14 @@ export function createCms({ root, dataDir, adminHost, send }) {
       attemptLimit.hit(ip);
       const user = (await store.users.read()).find(u => u.email === email);
       const ok = await verifyPassword(String(b.password || ''), user?.passwordHash);
-      if (!ok || !user || user.disabled || !user.totpSecret) { ipLimit.hit(ip); userLimit.hit(email); await audit(req, `email:${email.slice(0, 80)}`, 'login.fail'); throw err(401, 'ایمیل یا رمز درست نیست'); }
+      if (!ok || !user || user.disabled || (TOTP && !user.totpSecret)) { ipLimit.hit(ip); userLimit.hit(email); await audit(req, `email:${email.slice(0, 80)}`, 'login.fail'); throw err(401, 'ایمیل یا رمز درست نیست'); }
+      if (!TOTP) {
+        ipLimit.reset(ip); userLimit.reset(email);
+        await store.users.update(list => { const u = list.find(x => x.id === user.id); if (u) u.lastLoginAt = nowIso(); return list; });
+        const csrf = await newSession(res, user, req);
+        await audit(req, `user:${user.id}`, 'login');
+        return json(200, { ok: true, csrf });
+      }
       for (const [k, v] of tickets) if (v.uid === user.id && v.kind === 'login') tickets.delete(k); // one live ticket per user
       const ticket = newId(18); tickets.set(ticket, { uid: user.id, kind: 'login', exp: Date.now() + TICKET_MS, tries: 0 });
       return json(200, { need: 'totp', ticket });
@@ -254,6 +265,19 @@ export function createCms({ root, dataDir, adminHost, send }) {
       if (!user || Date.now() > user.inviteExp) { ipLimit.hit(ip); throw err(401, 'لینک دعوت نامعتبر یا منقضی است'); }
       if (String(b.password || '').length < PASSWORD_MIN) throw err(400, `رمز باید دست‌کم ${PASSWORD_MIN} نویسه باشد`);
       const passwordHash = await hashPassword(b.password);
+      if (!TOTP) {
+        let done;
+        await store.users.update(list => {
+          done = list.find(x => x.id === user.id);
+          if (!done || done.inviteHash !== user.inviteHash) throw err(401, 'لینک دعوت دیگر معتبر نیست');
+          Object.assign(done, { passwordHash, inviteHash: null, inviteExp: 0, passwordChangedAt: nowIso(), lastLoginAt: nowIso() });
+          return list;
+        });
+        await revokeSessions(done.id);
+        const csrf = await newSession(res, done, req);
+        await audit(req, `user:${done.id}`, 'user.setup_done');
+        return json(200, { ok: true, csrf });
+      }
       const secret = newTotpSecret();
       const ticket = newId(18); tickets.set(ticket, { uid: user.id, kind: 'setup', exp: Date.now() + 10 * 60e3, tries: 0, passwordHash, secret, invite: user.inviteHash });
       return json(200, { ticket, secret, uri: otpauthUri(user.email, secret) });
@@ -289,7 +313,7 @@ export function createCms({ root, dataDir, adminHost, send }) {
 
     if (m === 'GET' && p === '/me') {
       const settings = await store.settings.read();
-      return json(200, { user: publicUser(user), csrf: sess.csrf, can: Object.fromEntries(['users', 'tokens', 'waitlist', 'audit', 'settings', 'create', 'editAny', 'approve', 'schedule', 'publishNow', 'pause'].map(a => [a, can(user, a)])), settings, checklist: CHECKLIST });
+      return json(200, { totp: TOTP, user: publicUser(user), csrf: sess.csrf, can: Object.fromEntries(['users', 'tokens', 'waitlist', 'audit', 'settings', 'create', 'editAny', 'approve', 'schedule', 'publishNow', 'pause'].map(a => [a, can(user, a)])), settings, checklist: CHECKLIST });
     }
     if (m === 'POST' && p === '/logout') {
       await store.sessions.update(s => { delete s[sess.key]; return s; });
@@ -299,10 +323,11 @@ export function createCms({ root, dataDir, adminHost, send }) {
     if (m === 'POST' && p === '/password') {
       const b = await body(req, 4096);
       if (!(await verifyPassword(String(b.current || ''), user.passwordHash))) throw err(401, 'رمز فعلی درست نیست');
-      const step = checkTotp(unseal(user.totpSecret), String(b.code || ''), user.totpLastStep ?? -1);
-      if (step < 0) throw err(401, 'کد دومرحله‌ای درست نیست');
+      if (String(b.password || '').length < PASSWORD_MIN) throw err(400, `رمز باید دست‌کم ${PASSWORD_MIN} نویسه باشد`);
+      const step = TOTP ? checkTotp(unseal(user.totpSecret), String(b.code || ''), user.totpLastStep ?? -1) : null;
+      if (TOTP && step < 0) throw err(401, 'کد دومرحله‌ای درست نیست');
       const passwordHash = await hashPassword(String(b.password || ''));
-      await store.users.update(list => { const u = list.find(x => x.id === user.id); Object.assign(u, { passwordHash, totpLastStep: step, passwordChangedAt: nowIso() }); return list; });
+      await store.users.update(list => { const u = list.find(x => x.id === user.id); Object.assign(u, { passwordHash, passwordChangedAt: nowIso() }, TOTP ? { totpLastStep: step } : {}); return list; });
       await revokeSessions(user.id, sess.key);
       await audit(req, by, 'user.password_changed');
       return json(200, { ok: true });
@@ -512,6 +537,7 @@ export function createCms({ root, dataDir, adminHost, send }) {
 
   // A fresh TOTP code for sensitive actions; consumed inside the users lock (no replay).
   async function requireTotp(user, code) {
+    if (!TOTP) return;
     let ok = false;
     await store.users.update(list => { const u = list.find(x => x.id === user.id); const s = u?.totpSecret ? checkTotp(unseal(u.totpSecret), String(code || ''), u.totpLastStep ?? -1) : -1; if (s >= 0) { u.totpLastStep = s; ok = true; } return list; });
     if (!ok) throw err(401, 'کد دومرحله‌ای درست نیست');
