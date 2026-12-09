@@ -1,5 +1,5 @@
 // Small shared helpers for the CMS: atomic JSON files, a per-key async lock, ids and Tehran time.
-import { readFile, writeFile, rename, mkdir, appendFile } from 'node:fs/promises';
+import { readFile, writeFile, rename, mkdir, appendFile, rmdir, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { randomBytes, createHash } from 'node:crypto';
 import path from 'node:path';
@@ -15,6 +15,22 @@ export function withLock(key, fn) {
   const next = prev.then(fn, fn);
   chains.set(key, next.catch(() => {}));
   return next;
+}
+
+// A lock that also works between processes (mkdir is atomic). Stale after 30 s.
+export async function withFileLock(file, fn) {
+  const dir = `${file}.lock`;
+  await mkdir(path.dirname(file), { recursive: true });
+  for (let i = 0; ; i++) {
+    try { await mkdir(dir); break; }
+    catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      try { const s = await stat(dir); if (Date.now() - s.mtimeMs > 30e3) { await rmdir(dir).catch(() => {}); continue; } } catch {}
+      if (i > 400) throw new Error(`lock timeout: ${path.basename(file)}`);
+      await new Promise(r => setTimeout(r, 25));
+    }
+  }
+  try { return await fn(); } finally { await rmdir(dir).catch(() => {}); }
 }
 
 export async function readJsonFile(file, fallback) {

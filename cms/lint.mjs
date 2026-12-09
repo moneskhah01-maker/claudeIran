@@ -3,7 +3,8 @@
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { parseSource, checkPost, norm, words } from '../tools/blog/checks-core.mjs';
-import { parseText, splitFaq, renderBody } from '../tools/lib/blog-core.mjs';
+import { parseText, splitFaq, renderBody, marked } from '../tools/lib/blog-core.mjs';
+import { assertSafeHtml } from '../tools/lib/markdown.mjs';
 
 // Published posts of the running release (git content + posts the CMS published before).
 export function livePosts(root) {
@@ -32,7 +33,11 @@ export function lintPost(md, ctx) {
   if (ctx.slug && slug !== ctx.slug) fails.push(`نامک (slug) نباید عوض شود: «${ctx.slug}»`);
 
   // build-safety: the same renderer the site uses must accept it
-  try { const { body, faq } = splitFaq(parsed.body); renderBody(body); if (!faq.length) fails.push('بخش سؤالات متداول ندارد'); }
+  try {
+    const { body, faq } = splitFaq(parsed.body); renderBody(body);
+    if (!faq.length) fails.push('بخش سؤالات متداول ندارد');
+    for (const f of faq) assertSafeHtml(marked.parseInline(f.a), 'FAQ'); // the build checks FAQ answers the same way
+  }
   catch (e) { fails.push(String(e.message)); }
 
   const others = [...ctx.live.filter(p => p.slug !== slug), ...ctx.queue.filter(q => q.id !== ctx.selfId && q.slug !== slug).map(q => ({ slug: q.slug, fm: { keywords: q.primary || '' }, body: '' }))];

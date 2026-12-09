@@ -4,14 +4,14 @@
 // Writes are atomic (temp file + rename) and serialised per file.
 import { readdir, readFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { readJsonFile, writeJsonFile, writeFileAtomic, appendLine, withLock, nowIso, newId, exists } from './util.mjs';
+import { readJsonFile, writeJsonFile, writeFileAtomic, appendLine, withLock, withFileLock, nowIso, newId, exists } from './util.mjs';
 
 export function createStore(dir) {
   const f = name => path.join(dir, name);
   const postDir = id => { if (!/^[A-Za-z0-9_-]{6,40}$/.test(id)) throw Object.assign(new Error('bad id'), { code: 404 }); return path.join(dir, 'posts', id); };
   const json = (name, fallback) => ({
     read: () => readJsonFile(f(name), fallback),
-    update: fn => withLock(name, async () => { const v = await readJsonFile(f(name), fallback); const out = await fn(v); await writeJsonFile(f(name), out ?? v); return out ?? v; }),
+    update: fn => withLock(name, () => withFileLock(f(name), async () => { const v = await readJsonFile(f(name), fallback); const out = await fn(v); await writeJsonFile(f(name), out ?? v); return out ?? v; })),
   });
 
   const store = {
@@ -35,7 +35,7 @@ export function createStore(dir) {
     },
     getPost: id => readJsonFile(path.join(postDir(id), 'meta.json'), null),
     // fn(meta) returns the new meta; runs under the post's lock so two edits never interleave
-    updatePost: (id, fn) => withLock(`post:${id}`, async () => {
+    updatePost: (id, fn) => withLock(`post:${id}`, () => withFileLock(path.join(postDir(id), 'meta.json'), async () => {
       const file = path.join(postDir(id), 'meta.json');
       const meta = await readJsonFile(file, null);
       if (!meta) throw Object.assign(new Error('not found'), { code: 404 });
@@ -43,7 +43,7 @@ export function createStore(dir) {
       out.updatedAt = nowIso();
       await writeJsonFile(file, out);
       return out;
-    }),
+    })),
     async createPost(meta) {
       const id = newId(9);
       await mkdir(path.join(postDir(id), 'rev'), { recursive: true });
@@ -58,6 +58,8 @@ export function createStore(dir) {
       return path.join(postDir(id), 'assets', name);
     },
     writeAsset: (id, name, buf) => writeFileAtomic(store.assetPath(id, name), buf),
+    // the images that are live on the site (copied by the publisher when a post goes live)
+    liveAssetPath(id, name) { if (!ASSETS[name]) throw Object.assign(new Error('bad asset'), { code: 404 }); return path.join(postDir(id), 'live-assets', name); },
     hasAsset: (id, name) => exists(store.assetPath(id, name)),
   };
   return store;

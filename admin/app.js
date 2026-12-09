@@ -272,7 +272,7 @@ async function postView(id) {
       actions.append(sel, h('button', { class: 'btn accent', onclick: () => act('schedule', { slot: sel.value }) }, ACTION_FA[a]));
     } else if (a === 'reject') {
       actions.append(h('button', { class: 'btn danger', onclick: () => { const t = h('textarea', { rows: 4 }); dialog('دلیل برگرداندن', h('label', {}, 'به نویسنده بگویید چه چیزی باید درست شود', t), async () => { await act('reject', { note: t.value }, true); }); } }, ACTION_FA[a]));
-    } else actions.append(h('button', { class: `btn ${a === 'approve' || a === 'publishNow' ? 'accent' : a === 'archive' ? 'danger' : ''}`, onclick: () => { if (a === 'publishNow' && !confirm('این مقاله همین حالا منتشر شود؟')) return; act(a); } }, ACTION_FA[a]));
+    } else actions.append(h('button', { class: `btn ${a === 'approve' || a === 'publishNow' ? 'accent' : a === 'archive' ? 'danger' : ''}`, onclick: () => { if (a === 'publishNow' && !confirm('این مقاله همین حالا منتشر شود؟')) return; act(a, a === 'approve' ? { rev: p.rev } : {}); } }, ACTION_FA[a]));
   }
   async function act(action, extra = {}, rethrow = false) {
     if (dirty) { alertBox(new Error('اول تغییرها را ذخیره کنید.')); return; }
@@ -284,7 +284,7 @@ async function postView(id) {
   // checklist + verification
   const checklist = h('div', {}, ME.checklist.map(c => {
     const done = p.checklist?.[c.id];
-    const cb = h('input', { type: 'checkbox', checked: done ? true : null, disabled: (ME.can.approve || d.canEdit) ? null : true, onchange: async () => { try { await api(`/posts/${id}/checklist`, { method: 'POST', body: { item: c.id, value: cb.checked } }); } catch (e) { cb.checked = !cb.checked; if (!e.silent) alertBox(e); } } });
+    const cb = h('input', { type: 'checkbox', checked: done ? true : null, disabled: ME.can.approve ? null : true, onchange: async () => { try { await api(`/posts/${id}/checklist`, { method: 'POST', body: { item: c.id, value: cb.checked } }); } catch (e) { cb.checked = !cb.checked; if (!e.silent) alertBox(e); } } });
     return h('label', { class: 'check' }, cb, h('span', {}, c.fa));
   }));
   const verified = h('div', { class: 'row' }, h('span', {}, 'آخرین بازبینی منابع: ', h('b', {}, p.verifiedAt ? day(p.verifiedAt) : 'ثبت نشده')),
@@ -372,7 +372,7 @@ async function users() {
       h('td', {}, u.name || '—'), h('td', { class: 'en' }, u.email), h('td', {}, u.role === 'owner' ? ROLE_FA.owner : h('select', { onchange: async e => { await api(`/users/${u.id}`, { method: 'PATCH', body: { role: e.target.value } }); toast('نقش عوض شد.'); } }, ['writer', 'reviewer', 'editor'].map(x => h('option', { value: x, selected: x === u.role ? true : null }, ROLE_FA[x])))),
       h('td', {}, u.disabled ? 'غیرفعال' : u.invitePending ? 'منتظر پذیرش دعوت' : 'فعال'), h('td', { class: 'muted' }, day(u.lastLoginAt)),
       h('td', { class: 'row' }, u.role !== 'owner' ? h('button', { class: 'btn', onclick: async () => { await api(`/users/${u.id}`, { method: 'PATCH', body: { disabled: !u.disabled } }); go('users'); } }, u.disabled ? 'فعال کردن' : 'غیرفعال کردن') : null,
-        h('button', { class: 'btn', onclick: async () => { if (!confirm('رمز و ورود دومرحله‌ای این حساب پاک می‌شود و یک لینک دعوت تازه ساخته می‌شود. ادامه؟')) return; const x = await api(`/users/${u.id}/reset`, { method: 'POST' }); showInvite(x.invite); } }, 'بازنشانی'))))))),
+        u.role === 'owner' ? null : h('button', { class: 'btn', onclick: async () => { if (!confirm('رمز و ورود دومرحله‌ای این حساب پاک می‌شود و یک لینک دعوت تازه ساخته می‌شود. ادامه؟')) return; const x = await api(`/users/${u.id}/reset`, { method: 'POST' }); showInvite(x.invite); } }, 'بازنشانی'))))))),
     h('div', { class: 'card' }, h('h2', {}, 'دعوت عضو تازه'), out,
       h('div', { class: 'grid g3' }, h('label', {}, 'ایمیل', email), h('label', {}, 'نام', name), h('label', {}, 'نقش', role)),
       h('p', { class: 'muted' }, 'نویسنده: نوشتن و ویرایش پیش‌نویس خودش. بازبین: نظر و تأیید (نه مقالهٔ خودش). سردبیر: همهٔ این‌ها به‌علاوهٔ زمان‌بندی و توقف صف. فقط مالک فهرست انتظار، کاربران و توکن‌ها را می‌بیند.'),
@@ -380,13 +380,14 @@ async function users() {
 }
 async function tokens() {
   const r = await api('/tokens');
+  const code = h('input', { dir: 'ltr', inputmode: 'numeric', maxlength: 6, autocomplete: 'one-time-code' });
   const name = h('input', { value: 'content-engine' }), scope = h('select', {}, h('option', { value: 'ingest' }, 'ارسال پیش‌نویس (ingest)'), h('option', { value: 'export' }, 'خواندن مقاله‌های منتشرشده (export)')), days = h('input', { type: 'number', min: 1, max: 365, value: 120 });
   const out = h('div');
   return h('div', {}, h('h1', { class: 'page' }, 'توکن‌های ایجنت'),
     h('p', { class: 'muted' }, 'ایجنت تولید محتوا با توکن ingest فقط می‌تواند پیش‌نویس بفرستد؛ تأیید و انتشار همیشه کار تیم است.'),
     h('div', { class: 'card tw' }, h('table', {}, h('thead', {}, h('tr', {}, ['نام', 'دامنه', 'ساخته‌شده', 'انقضا', 'آخرین استفاده', ''].map(t => h('th', {}, t)))), h('tbody', {}, r.tokens.map(t => h('tr', {}, h('td', {}, t.name), h('td', {}, t.scope), h('td', {}, day(t.created)), h('td', {}, day(t.expires)), h('td', {}, day(t.lastUsed)), h('td', {}, t.revoked ? 'باطل‌شده' : h('button', { class: 'btn danger', onclick: async () => { if (!confirm('این توکن باطل شود؟')) return; await api(`/tokens/${t.id}`, { method: 'DELETE' }); go('tokens'); } }, 'ابطال'))))))),
-    h('div', { class: 'card' }, h('h2', {}, 'توکن تازه'), out, h('div', { class: 'grid g3' }, h('label', {}, 'نام', name), h('label', {}, 'دامنه', scope), h('label', {}, 'اعتبار (روز)', days)),
-      h('button', { class: 'btn primary', onclick: async () => { try { const x = await api('/tokens', { method: 'POST', body: { name: name.value, scope: scope.value, days: Number(days.value) } }); clear(out).append(h('div', { class: 'msg ok' }, 'توکن فقط همین یک بار نشان داده می‌شود:', h('div', { class: 'secret' }, x.token))); } catch (e) { if (!e.silent) clear(out).append(errBox(e)); } } }, 'ساخت توکن')));
+    h('div', { class: 'card' }, h('h2', {}, 'توکن تازه'), out, h('div', { class: 'grid g3' }, h('label', {}, 'نام', name), h('label', {}, 'دامنه', scope), h('label', {}, 'اعتبار (روز)', days), h('label', {}, 'کد دومرحله‌ای', code)),
+      h('button', { class: 'btn primary', onclick: async () => { try { const x = await api('/tokens', { method: 'POST', body: { name: name.value, scope: scope.value, days: Number(days.value), code: code.value } }); clear(out).append(h('div', { class: 'msg ok' }, 'توکن فقط همین یک بار نشان داده می‌شود:', h('div', { class: 'secret' }, x.token))); } catch (e) { if (!e.silent) clear(out).append(errBox(e)); } } }, 'ساخت توکن')));
 }
 async function waitlist() {
   const r = await api('/waitlist');

@@ -8,7 +8,7 @@ import { createStore, ASSETS, checkAsset } from './store.mjs';
 import { hashPassword, verifyPassword, newTotpSecret, checkTotp, otpauthUri, seal, unseal, newRecoveryCodes, hashCode, newToken, tokenHash, limiter, PASSWORD_MIN } from './auth.mjs';
 import { can, canEdit, allowed, isAuthor, ROLES, isSlot, nextSlots, cadenceProblem, verifyProblem, SLOT_DAYS } from './rules.mjs';
 import { lintPost, livePosts } from './lint.mjs';
-import { sha256, nowIso, newId } from './util.mjs';
+import { sha256, nowIso, newId, withLock } from './util.mjs';
 import { splitFaq, renderBody, parseText } from '../tools/lib/blog-core.mjs';
 
 const IDLE_MS = 60 * 60e3, ABS_MS = 12 * 60 * 60e3, TICKET_MS = 5 * 60e3, INVITE_MS = 72 * 60 * 60e3;
@@ -26,6 +26,7 @@ export function createCms({ root, dataDir, adminHost, send }) {
   const previews = new Map();             // rendered previews, per user, 10 minutes
   const tickets = new Map();               // login / setup tickets, in memory for 5 minutes
   const ipLimit = limiter({ max: 8, windowMs: 15 * 60e3 });
+  const attemptLimit = limiter({ max: 20, windowMs: 15 * 60e3 }); // all password attempts, also successful ones
   const userLimit = limiter({ max: 10, windowMs: 15 * 60e3 });
   const ingestLimit = limiter({ max: 40, windowMs: 60 * 60e3 });
   let live = { at: 0, posts: [] };
@@ -110,9 +111,21 @@ export function createCms({ root, dataDir, adminHost, send }) {
       if (p.status === 'published') { next.status = 'draft'; next.kind = 'refresh'; }
       // any edit after sign-off needs a new sign-off
       if (['approved', 'scheduled', 'review'].includes(p.status) && !keepApproval) { next.approvals = []; next.status = 'review'; next.slot = null; next.forceNow = false; }
+      // the review checklist belongs to one revision: a new text needs new ticks
+      if (!keepApproval) next.checklist = {};
+      next.editors = [...new Set([...(p.approvals?.length && !keepApproval ? [] : p.editors || []), by])];
       next.history = [...p.history, { at: nowIso(), by, action: 'edit', rev: n }].slice(-200);
       return next;
     });
+  }
+
+  // What an image change does to the workflow: approved or scheduled posts go back to review,
+  // a live post becomes a refresh draft (the site keeps the published copy of the images).
+  function imageChangePatch(x, by) {
+    const history = [...x.history, { at: nowIso(), by, action: 'image', rev: x.rev }].slice(-200);
+    if (['approved', 'scheduled'].includes(x.status)) return { status: 'review', approvals: [], slot: null, forceNow: false, checklist: {}, history };
+    if (x.status === 'published') return { status: 'draft', kind: 'refresh', approvals: [], checklist: {}, history };
+    return { history };
   }
 
   async function transition(req, user, p, action, b) {
@@ -125,9 +138,12 @@ export function createCms({ root, dataDir, adminHost, send }) {
     let patch = {};
     if (action === 'submit') { await gate(); patch = { status: 'review', error: null }; }
     if (action === 'approve') {
+      // the approver signs exactly the revision they saw, and never a text they wrote themselves
+      if (Number(b.rev) !== p.rev) throw err(409, 'متن مقاله پس از باز کردن صفحه عوض شده است؛ صفحه را تازه کنید و دوباره بخوانید');
+      if ((p.editors || []).includes(by)) throw err(403, 'شما این متن را ویرایش کرده‌اید؛ تأیید باید با نفر دیگری باشد');
       await gate();
       const vp = verifyProblem(p.verifiedAt); if (vp) throw err(422, vp);
-      const missing = CHECKLIST.filter(c => !p.checklist?.[c.id]);
+      const missing = CHECKLIST.filter(c => !(p.checklist?.[c.id]?.rev === p.rev));
       if (missing.length) throw err(422, 'چک‌لیست بازبینی کامل نیست', { fails: missing.map(c => c.fa) });
       patch = { status: 'approved', approvals: [...p.approvals, { by, at: nowIso(), rev: p.rev }] };
     }
@@ -135,12 +151,14 @@ export function createCms({ root, dataDir, adminHost, send }) {
     if (action === 'schedule') {
       const slot = new Date(b.slot);
       const kind = p.kind === 'refresh' ? 'refresh' : 'new';
-      if (Number.isNaN(+slot) || !isSlot(kind, slot.toISOString())) throw err(422, kind === 'new' ? 'نوبت مقالهٔ تازه فقط شنبه یا چهارشنبه ساعت ۱۱:۳۰ است' : 'نوبت به‌روزرسانی فقط دوشنبه ساعت ۱۱:۳۰ است');
+      // only the canonical slot instants (11:30:00.000 Tehran) are accepted
+      if (Number.isNaN(+slot) || !isSlot(kind, slot.toISOString()) || !nextSlots(kind, new Date(), 80).some(s => +s === +slot)) throw err(422, kind === 'new' ? 'نوبت مقالهٔ تازه فقط شنبه یا چهارشنبه ساعت ۱۱:۳۰ است' : 'نوبت به‌روزرسانی فقط دوشنبه ساعت ۱۱:۳۰ است');
       if (+slot < Date.now() + 10 * 60e3) throw err(422, 'این نوبت گذشته یا کمتر از ۱۰ دقیقه به آن مانده است');
       if (posts.some(x => x.id !== p.id && x.status === 'scheduled' && +new Date(x.slot) === +slot && (x.kind === 'refresh') === (kind === 'refresh') && kind === 'new')) throw err(409, 'این نوبت پر است');
       if (kind === 'new') {
         const settingsNow = await store.settings.read();
-        const times = [...posts.filter(x => x.id !== p.id && x.status === 'scheduled' && x.kind !== 'refresh').map(x => x.slot), ...posts.filter(x => x.publishedAt && x.kind !== 'refresh').map(x => x.publishedAt), ...getLive().filter(x => (x.fm?.date || '') >= (settingsNow.cadenceSince || CADENCE_SINCE) && !posts.some(c => c.slug === x.slug && c.liveRev)).map(x => `${x.fm?.date}T08:00:00Z`)];
+        const since = settingsNow.cadenceSince || CADENCE_SINCE;
+        const times = [...posts.filter(x => x.id !== p.id && x.status === 'scheduled' && x.kind !== 'refresh').map(x => x.slot), ...posts.filter(x => x.id !== p.id && x.publishedAt && x.author !== 'git' && x.publishedAt.slice(0, 10) >= since).map(x => x.publishedAt), ...getLive().filter(x => (x.fm?.date || '') >= (settingsNow.cadenceSince || CADENCE_SINCE) && !posts.some(c => c.slug === x.slug && c.liveRev)).map(x => `${x.fm?.date}T08:00:00Z`)];
         const cp = cadenceProblem(slot.toISOString(), times); if (cp) throw err(422, cp);
       } else if (posts.filter(x => x.id !== p.id && x.status === 'scheduled' && x.kind === 'refresh' && +new Date(x.slot) === +slot).length >= 2) throw err(409, 'در هر دوشنبه حداکثر دو به‌روزرسانی');
       await gate(slot.toISOString());
@@ -151,7 +169,8 @@ export function createCms({ root, dataDir, adminHost, send }) {
     if (action === 'publishNow') { await gate(new Date().toISOString()); patch = { status: 'scheduled', slot: new Date().toISOString(), forceNow: true, error: null }; }
     if (action === 'archive') patch = { status: 'archived', slot: null, prevStatus: p.status };
     if (action === 'restore') patch = { status: 'draft' };
-    if (action === 'refresh') patch = { status: 'draft', kind: 'refresh', approvals: [] };
+    if (action === 'refresh') patch = { status: 'draft', kind: 'refresh', approvals: [], checklist: {}, editors: [] };
+    if (['reject', 'restore'].includes(action)) patch.checklist = {};
     const out = await store.updatePost(p.id, cur => {
       if (cur.rev !== p.rev || cur.status !== p.status) throw err(409, 'وضعیت مقاله در این فاصله عوض شده است؛ صفحه را تازه کنید');
       return { ...cur, ...patch, history: [...cur.history, { at: nowIso(), by, action, note, rev: cur.rev }].slice(-200) };
@@ -183,9 +202,13 @@ export function createCms({ root, dataDir, adminHost, send }) {
       const b = await body(req, 4096);
       const email = String(b.email || '').trim().toLowerCase();
       if (userLimit.blocked(email)) throw err(429, 'تلاش زیاد برای این حساب؛ ۱۵ دقیقهٔ دیگر دوباره امتحان کنید');
+      // every attempt counts before the (slow) hash, so a burst cannot queue hundreds of hashes
+      if (attemptLimit.blocked(ip)) throw err(429, 'تلاش زیاد؛ ۱۵ دقیقهٔ دیگر دوباره امتحان کنید');
+      attemptLimit.hit(ip);
       const user = (await store.users.read()).find(u => u.email === email);
       const ok = await verifyPassword(String(b.password || ''), user?.passwordHash);
       if (!ok || !user || user.disabled || !user.totpSecret) { ipLimit.hit(ip); userLimit.hit(email); await audit(req, `email:${email.slice(0, 80)}`, 'login.fail'); throw err(401, 'ایمیل یا رمز درست نیست'); }
+      for (const [k, v] of tickets) if (v.uid === user.id && v.kind === 'login') tickets.delete(k); // one live ticket per user
       const ticket = newId(18); tickets.set(ticket, { uid: user.id, kind: 'login', exp: Date.now() + TICKET_MS, tries: 0 });
       return json(200, { need: 'totp', ticket });
     }
@@ -199,13 +222,23 @@ export function createCms({ root, dataDir, adminHost, send }) {
       t.tries++;
       let user = (await store.users.read()).find(u => u.id === t.uid);
       if (!user || user.disabled) throw err(401, 'حساب غیرفعال است');
+      if (userLimit.blocked(user.email)) throw err(429, 'تلاش زیاد برای این حساب؛ ۱۵ دقیقهٔ دیگر دوباره امتحان کنید');
       const code = String(b.code || '').trim();
-      let okStep = -1, usedRecovery = false;
-      if (/^\d{6}$/.test(code)) okStep = checkTotp(unseal(user.totpSecret), code, user.totpLastStep ?? -1);
-      else if (code && (user.recovery || []).includes(hashCode(code))) usedRecovery = true;
-      if (okStep < 0 && !usedRecovery) { ipLimit.hit(ip); userLimit.hit(user.email); await audit(req, `user:${user.id}`, 'login.totp_fail'); throw err(401, 'کد دومرحله‌ای درست نیست'); }
+      let usedRecovery = false;
+      // the code is checked and consumed inside the users lock, so two parallel requests cannot both use it
+      await store.users.update(list => {
+        const u = list.find(x => x.id === user.id);
+        let step = -1;
+        if (/^\d{6}$/.test(code)) step = checkTotp(unseal(u.totpSecret), code, u.totpLastStep ?? -1);
+        else if (code && (u.recovery || []).includes(hashCode(code))) usedRecovery = true;
+        if (step < 0 && !usedRecovery) return list;
+        if (step >= 0) u.totpLastStep = step;
+        if (usedRecovery) u.recovery = u.recovery.filter(h => h !== hashCode(code));
+        u.lastLoginAt = nowIso(); t.ok = true;
+        return list;
+      });
+      if (!t.ok) { ipLimit.hit(ip); userLimit.hit(user.email); await audit(req, `user:${user.id}`, 'login.totp_fail'); throw err(401, 'کد دومرحله‌ای درست نیست'); }
       tickets.delete(String(b.ticket));
-      await store.users.update(list => { const u = list.find(x => x.id === user.id); if (okStep >= 0) u.totpLastStep = okStep; if (usedRecovery) u.recovery = u.recovery.filter(h => h !== hashCode(code)); u.lastLoginAt = nowIso(); return list; });
       ipLimit.reset(ip); userLimit.reset(user.email);
       const csrf = await newSession(res, user, req);
       await audit(req, `user:${user.id}`, usedRecovery ? 'login.recovery_code' : 'login');
@@ -284,9 +317,11 @@ export function createCms({ root, dataDir, adminHost, send }) {
       if (!can(user, 'create')) throw err(403, 'اجازهٔ ساخت مقاله ندارید');
       const b = await body(req, MD_MAX + 4096);
       let parsed; try { parsed = parseText(String(b.markdown || ''), 'post'); } catch (e) { throw err(400, e.message); }
-      const posts = await store.listPosts();
-      if (posts.some(x => x.slug === parsed.slug && x.status !== 'archived') || getLive().some(x => x.slug === parsed.slug)) throw err(409, `نامک «${parsed.slug}» قبلاً استفاده شده است`);
-      const post = await store.createPost({ slug: parsed.slug, title: parsed.title, primary: parsed.keywords[0] || '', status: 'draft', kind: 'new', author: by });
+      const post = await withLock('slugs', async () => {
+        const posts = await store.listPosts();
+        if (posts.some(x => x.slug === parsed.slug && x.status !== 'archived') || getLive().some(x => x.slug === parsed.slug)) throw err(409, `نامک «${parsed.slug}» قبلاً استفاده شده است`);
+        return store.createPost({ slug: parsed.slug, title: parsed.title, primary: parsed.keywords[0] || '', status: 'draft', kind: 'new', author: by });
+      });
       await saveRevision(post.id, String(b.markdown), by);
       await audit(req, by, 'post.create', { post: post.id, slug: parsed.slug });
       return json(201, { id: post.id });
@@ -355,10 +390,11 @@ export function createCms({ root, dataDir, adminHost, send }) {
         return json(200, { comments: out.comments });
       }
       if (m === 'POST' && sub === 'checklist') {
-        if (!can(user, 'approve') && !canEdit(user, post)) throw err(403, 'اجازه ندارید');
+        // the checklist is the reviewer's sign-off: never the author or someone who edited this text
+        if (!can(user, 'approve') || isAuthor(user, post) || (post.editors || []).includes(by)) throw err(403, 'چک‌لیست را بازبینی می‌زند که این متن را ننوشته و ویرایش نکرده است');
         const b = await body(req, 2048);
         const item = CHECKLIST.find(c => c.id === b.item); if (!item) throw err(400, 'مورد نامعتبر');
-        const out = await store.updatePost(id, x => ({ ...x, checklist: { ...x.checklist, [item.id]: b.value ? { by, at: nowIso() } : undefined } }));
+        const out = await store.updatePost(id, x => ({ ...x, checklist: { ...x.checklist, [item.id]: b.value ? { by, at: nowIso(), rev: x.rev } : undefined } }));
         await audit(req, by, 'post.checklist', { post: id, item: item.id, value: !!b.value });
         return json(200, { checklist: out.checklist });
       }
@@ -375,7 +411,8 @@ export function createCms({ root, dataDir, adminHost, send }) {
         const problem = checkAsset(name, buf); if (problem) throw err(422, problem);
         await store.writeAsset(id, name, buf);
         const allThere = Object.keys(ASSETS).every(n => n === name || store.hasAsset(id, n));
-        await store.updatePost(id, x => ({ ...x, ...(allThere ? { coverStale: false, coverTitle: `${x.title}|${x.cluster}` } : {}) }));
+        // a new image needs a new sign-off like a new text (the live site keeps its own copy until then)
+        await store.updatePost(id, x => ({ ...x, ...(allThere ? { coverStale: false, coverTitle: `${x.title}|${x.cluster}` } : {}), ...imageChangePatch(x, by) }));
         await audit(req, by, 'post.asset', { post: id, name });
         return json(200, { ok: true });
       }
@@ -418,7 +455,7 @@ export function createCms({ root, dataDir, adminHost, send }) {
     if (m === 'GET' && p === '/audit') { if (!can(user, 'audit')) throw err(403, 'فقط مالک'); return json(200, { entries: await store.readAudit(400) }); }
     if (m === 'GET' && p === '/waitlist') {
       if (!can(user, 'waitlist')) throw err(403, 'فقط مالک');
-      let list = []; try { list = JSON.parse(await readFile(path.join(root, 'data', 'waitlist.json'), 'utf8')); } catch {}
+      let list = []; try { list = JSON.parse(await readFile(path.join(process.env.SITE_DATA_DIR || path.join(root, 'data'), 'waitlist.json'), 'utf8')); } catch {}
       await audit(req, by, 'waitlist.view', { count: list.length });
       return json(200, { entries: list.map(x => ({ name: x.name, email: x.email, phone: x.phone, role: x.role, useCase: x.useCase, createdAt: x.createdAt, status: x.status, source: x.source })) });
     }
@@ -462,7 +499,7 @@ export function createCms({ root, dataDir, adminHost, send }) {
       const invite = randomBytes(24).toString('base64url');
       await store.users.update(list => {
         const u = list.find(x => x.id === mm[1]); if (!u) throw err(404, 'کاربر پیدا نشد');
-        if (u.role === 'owner' && u.id !== user.id) throw err(400, 'مجاز نیست');
+        if (u.role === 'owner') throw err(400, 'حساب مالک فقط از خط فرمان سرور بازنشانی می‌شود');
         Object.assign(u, { passwordHash: null, totpSecret: null, recovery: [], inviteHash: sha256(invite), inviteExp: Date.now() + INVITE_MS });
         return list;
       });
@@ -473,6 +510,13 @@ export function createCms({ root, dataDir, adminHost, send }) {
     throw err(404, 'مسیر پیدا نشد');
   }
 
+  // A fresh TOTP code for sensitive actions; consumed inside the users lock (no replay).
+  async function requireTotp(user, code) {
+    let ok = false;
+    await store.users.update(list => { const u = list.find(x => x.id === user.id); const s = u?.totpSecret ? checkTotp(unseal(u.totpSecret), String(code || ''), u.totpLastStep ?? -1) : -1; if (s >= 0) { u.totpLastStep = s; ok = true; } return list; });
+    if (!ok) throw err(401, 'کد دومرحله‌ای درست نیست');
+  }
+
   async function tokensRoute(req, res, user, p, m) {
     if (!can(user, 'tokens')) throw err(403, 'فقط مالک');
     const by = `user:${user.id}`;
@@ -480,6 +524,7 @@ export function createCms({ root, dataDir, adminHost, send }) {
     if (m === 'POST' && p === '/tokens') {
       const b = await body(req, 2048);
       const scope = ['ingest', 'export'].includes(b.scope) ? b.scope : null; if (!scope) throw err(400, 'دامنهٔ توکن نامعتبر');
+      await requireTotp(user, b.code);
       const days = Math.min(Math.max(Number(b.days) || 90, 1), 365);
       const token = newToken(scope === 'ingest' ? 'ci_ing' : 'ci_exp');
       const t = { id: newId(6), name: String(b.name || scope).slice(0, 60), scope, created: nowIso(), expires: new Date(Date.now() + days * 86400e3).toISOString(), revoked: false, hash: tokenHash(token), lastUsed: null };
@@ -523,19 +568,32 @@ export function createCms({ root, dataDir, adminHost, send }) {
         assets[name] = buf;
       }
       const verifiedAt = b.verifiedAt && !Number.isNaN(+new Date(b.verifiedAt)) ? new Date(b.verifiedAt).toISOString() : null;
+      if (verifiedAt && +new Date(verifiedAt) > Date.now() + 5 * 60e3) throw err(422, 'verifiedAt is in the future');
+      return withLock('slugs', () => ingestOne(req, res, t, b, md, parsed, assets, verifiedAt));
+    }
+    if (p === '/export' && req.method === 'GET') return exportPosts(req, res, url);
+    throw err(404, 'not found');
+  }
+  async function ingestOne(req, res, t, b, md, parsed, assets, verifiedAt) {
+    {
       const by = `agent:${t.name}`;
       const posts = await store.listPosts();
       let post = posts.find(x => x.slug === parsed.slug && x.status !== 'archived');
       if (post && (post.status === 'published' || post.liveRev) && post.kind !== 'refresh') throw err(409, 'this slug is live; send a refresh instead');
       if (!post && getLive().some(x => x.slug === parsed.slug)) throw err(409, 'this slug is already live on the site');
       let created = false;
-      if (!post) { post = await store.createPost({ slug: parsed.slug, title: parsed.title, primary: parsed.keywords[0] || '', status: 'draft', kind: b.kind === 'refresh' ? 'refresh' : 'new', author: by, bv: Number(b.bv) || null, evidence: String(b.evidence || '').slice(0, 8000) }); created = true; }
+      if (!post) { post = await store.createPost({ slug: parsed.slug, title: parsed.title, primary: parsed.keywords[0] || '', status: 'draft', kind: 'new', author: by, bv: Number(b.bv) || null, evidence: String(b.evidence || '').slice(0, 8000) }); created = true; }
       // a re-verification that only changes the "last reviewed" date keeps the approval
       const before = post.rev ? await store.readRev(post.id, post.rev) : '';
       const sameText = before && before.replace(NOTE_DATE, '$1$3') === md.replace(NOTE_DATE, '$1$3');
-      for (const [name, buf] of Object.entries(assets)) await store.writeAsset(post.id, name, buf);
+      let imagesChanged = false;
+      for (const [name, buf] of Object.entries(assets)) {
+        let old = null; try { old = await readFile(store.assetPath(post.id, name)); } catch {}
+        if (!old || !old.equals(buf)) { imagesChanged = true; await store.writeAsset(post.id, name, buf); }
+      }
       if (!sameText) await saveRevision(post.id, md, by);
-      else if (before !== md) { const n = post.rev + 1; await store.writeRev(post.id, n, md); await store.updatePost(post.id, x => ({ ...x, rev: n })); }
+      else if (before !== md) await store.updatePost(post.id, async x => { const n = x.rev + 1; await store.writeRev(post.id, n, md); return { ...x, rev: n }; });
+      if (imagesChanged && !created) await store.updatePost(post.id, x => ({ ...x, ...imageChangePatch(x, by) }));
       const full = Object.keys(ASSETS).every(n => store.hasAsset(post.id, n));
       post = await store.updatePost(post.id, x => ({ ...x, verifiedAt: verifiedAt || x.verifiedAt, evidence: b.evidence ? String(b.evidence).slice(0, 8000) : x.evidence, bv: Number(b.bv) || x.bv, ...(Object.keys(assets).length && full ? { coverStale: false, coverTitle: `${x.title}|${parsed.cluster}` } : {}) }));
       const l = await lint(post, await currentMd(post));
@@ -543,7 +601,9 @@ export function createCms({ root, dataDir, adminHost, send }) {
       await audit(req, by, created ? 'ingest.create' : 'ingest.update', { post: post.id, slug: parsed.slug, rev: post.rev, kept: !!sameText });
       return send(req, res, created ? 201 : 200, { id: post.id, status: post.status, rev: post.rev, fails: l.fails, warns: l.warns });
     }
-    if (p === '/export' && req.method === 'GET') {
+  }
+  async function exportPosts(req, res, url) {
+    {
       await agentToken(req, 'export');
       const since = url.searchParams.get('since') || '1970-01-01';
       const posts = (await store.listPosts()).filter(x => x.liveRev && x.author !== 'git' && (x.publishedAt || '') >= since);
@@ -581,7 +641,7 @@ export function createCms({ root, dataDir, adminHost, send }) {
       const url = new URL(req.url, 'http://x');
       try { return await route(req, res, url); }
       catch (e) {
-        const code = [400, 401, 403, 404, 409, 413, 422, 429].includes(e.code) ? e.code : 500;
+        const code = [400, 401, 403, 404, 409, 413, 422, 429, 503].includes(e.code) ? e.code : 500;
         if (code === 500) console.error('[cms]', e);
         return send(req, res, code, { error: code === 500 ? 'خطای داخلی سرور' : e.message, ...(e.extra || {}) });
       }

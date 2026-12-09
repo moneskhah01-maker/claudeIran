@@ -34,7 +34,7 @@ chown -R claudeiran:claudeiran "$BASE/incoming" "$BASE/deps" "$BASE/releases" "$
 if ! cmp -s "$IN/package-lock.json" "$BASE/deps/package-lock.json"; then
   cp "$IN/package.json" "$IN/package-lock.json" "$BASE/deps/"
   chown claudeiran:claudeiran "$BASE/deps/package.json" "$BASE/deps/package-lock.json"
-  runuser -u claudeiran -- bash -c "cd $BASE/deps && npm ci --ignore-scripts --no-audit --no-fund --loglevel=error"
+  runuser -u claudeiran -- bash -c "cd $BASE/deps && HOME=$BASE/deps npm ci --ignore-scripts --no-audit --no-fund --loglevel=error --cache $BASE/deps/.npm-cache"
 fi
 systemd-run --wait --pipe --collect --quiet -p User=claudeiran -p Group=claudeiran -p EnvironmentFile=/etc/claudeiran.env \
   -p WorkingDirectory=$BASE -p Nice=10 -p MemoryMax=1500M -p TimeoutStartSec=15min \

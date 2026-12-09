@@ -161,7 +161,9 @@ test('owner setup, login with TOTP, CSRF and logout', async () => {
 });
 
 test('agent token can only ingest; drafts land in review; nobody self-approves', async () => {
-  const t = await owner('/tokens', { method: 'POST', body: { name: 'engine', scope: 'ingest', days: 30 } });
+  assert.equal((await owner('/tokens', { method: 'POST', body: { name: 'engine', scope: 'ingest', days: 30, code: '000000' } })).status, 401, 'a token needs a fresh TOTP code');
+  await new Promise(r => setTimeout(r, (30 - (Date.now() / 1000) % 30) * 1000 + 300));
+  const t = await owner('/tokens', { method: 'POST', body: { name: 'engine', scope: 'ingest', days: 30, code: totp(ownerSecret, totpStep()) } });
   assert.equal(t.status, 201); ingestToken = t.json.token;
   const assets = {
     'cover.webp': readFileSync(path.join(ROOT, 'public', 'img', 'blog', 'n8n-claude.webp')).toString('base64'),
@@ -188,10 +190,12 @@ test('approve needs checklist, then schedule obeys slots and cadence', async () 
   const d = await owner(`/posts/${postId}`);
   assert.equal(d.status, 200);
   assert.ok(d.json.actions.includes('approve'), 'owner may approve an agent draft');
-  const a1 = await owner(`/posts/${postId}/action`, { method: 'POST', body: { action: 'approve' } });
+  const rev0 = d.json.post.rev;
+  assert.equal((await owner(`/posts/${postId}/action`, { method: 'POST', body: { action: 'approve', rev: rev0 - 1 } })).status, 409, 'approval of a revision the reviewer did not see');
+  const a1 = await owner(`/posts/${postId}/action`, { method: 'POST', body: { action: 'approve', rev: rev0 } });
   assert.equal(a1.status, 422, 'checklist incomplete');
   for (const c of (await owner('/me')).json.checklist) assert.equal((await owner(`/posts/${postId}/checklist`, { method: 'POST', body: { item: c.id, value: true } })).status, 200);
-  const a2 = await owner(`/posts/${postId}/action`, { method: 'POST', body: { action: 'approve' } });
+  const a2 = await owner(`/posts/${postId}/action`, { method: 'POST', body: { action: 'approve', rev: rev0 } });
   assert.equal(a2.status, 200, a2.text);
   const wrongSlot = await owner(`/posts/${postId}/action`, { method: 'POST', body: { action: 'schedule', slot: tehranToUtc(2027, 1, 4, 11, 30).toISOString() } }); // a Monday
   assert.equal(wrongSlot.status, 422);
@@ -205,6 +209,12 @@ test('approve needs checklist, then schedule obeys slots and cadence', async () 
   const rev = (await owner(`/posts/${postId}`)).json.post.rev;
   const e2 = await owner(`/posts/${postId}`, { method: 'PUT', body: { markdown: md + '\n', rev } });
   assert.equal(e2.status, 200); assert.equal(e2.json.status, 'review');
+  // the owner edited this text: the checklist and the approval must now come from someone else
+  assert.equal((await owner(`/posts/${postId}/checklist`, { method: 'POST', body: { item: 'intent', value: true } })).status, 403);
+  assert.equal((await owner(`/posts/${postId}/action`, { method: 'POST', body: { action: 'approve', rev: e2.json.rev } })).status, 403);
+  // a review date in the future is refused
+  const fut = await fetch(BASE + '/api/cms/ingest', { method: 'POST', headers: { Authorization: `Bearer ${ingestToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ markdown: md, verifiedAt: new Date(Date.now() + 86400e3).toISOString() }) });
+  assert.equal(fut.status, 422);
   // re-ingest that only changes the review date keeps the state
   const re = await fetch(BASE + '/api/cms/ingest', { method: 'POST', headers: { Authorization: `Bearer ${ingestToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ markdown: (md + '\n').replace(/(آخرین بازبینی\s*\()[^)]*\)/, '$1۲۰ آذر ۱۴۰۵)'), verifiedAt: new Date().toISOString() }) });
   assert.equal((await re.json()).status, 'review');

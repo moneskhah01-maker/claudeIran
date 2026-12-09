@@ -6,7 +6,11 @@ import { sha256 } from './util.mjs';
 /* ---------- passwords ---------- */
 const SCRYPT = { N: 2 ** 16, r: 8, p: 1, maxmem: 160 * 1024 * 1024 };
 let running = 0; const waiting = [];
-async function slot() { if (running < 2) { running++; return; } await new Promise(r => waiting.push(r)); running++; }
+async function slot() {
+  if (running < 2) { running++; return; }
+  if (waiting.length >= 20) throw Object.assign(new Error('سرور شلوغ است؛ چند لحظهٔ دیگر دوباره امتحان کنید'), { code: 503 });
+  await new Promise(r => waiting.push(r)); running++;
+}
 function release() { running--; const next = waiting.shift(); if (next) next(); }
 const scryptAsync = (pw, salt, len, o) => new Promise((res, rej) => scrypt(pw, salt, len, o, (e, k) => (e ? rej(e) : res(k))));
 

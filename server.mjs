@@ -15,7 +15,8 @@ import { createAdmin } from './admin.mjs';
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 // SITE_DIST points through the `current` symlink, so a release the publisher swaps in is served at once.
 const DIST = process.env.SITE_DIST ? path.resolve(process.env.SITE_DIST) : path.join(ROOT, 'dist');
-const DATA_DIR = path.join(ROOT, 'data');
+// SITE_DATA_DIR (production: /var/lib/claudeiran) keeps sign-ups outside every release folder.
+const DATA_DIR = process.env.SITE_DATA_DIR ? path.resolve(process.env.SITE_DATA_DIR) : path.join(ROOT, 'data');
 const DATA = path.join(DATA_DIR, 'waitlist.json');
 const SYNC_STATE = path.join(DATA_DIR, 'sheet-sync.json');
 const PORT = Number(process.env.PORT || process.argv[2] || 5230);
@@ -275,7 +276,8 @@ if (ADMIN_HOST && process.env.CMS_SECRET_KEY) {
   cms = createCms({ root: process.env.SITE_ROOT || ROOT, dataDir: process.env.CMS_DATA || path.join(ROOT, 'data', 'cms'), adminHost: ADMIN_HOST, send });
   console.log(`[cms] panel on ${ADMIN_HOST}`);
 } else console.log('[cms] ADMIN_HOST / CMS_SECRET_KEY not set — content panel is off');
-const PANEL_DIR = path.join(ROOT, 'admin');
+// read through SITE_ROOT (the current symlink): old release folders are pruned by the publisher
+const PANEL_DIR = path.join(process.env.SITE_ROOT || ROOT, 'admin');
 const PANEL_HEADERS = {
   'X-Robots-Tag': 'noindex, nofollow', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store',
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
@@ -285,7 +287,6 @@ const PANEL_FILES = { '/cms-static/app.js': 'app.js', '/cms-static/app.css': 'ap
 async function handlePanel(req, res) {
   const url = new URL(req.url, 'http://x');
   if (url.pathname.startsWith('/api/cms/')) return cms.handle(req, res);
-  if (url.pathname.startsWith('/api/admin/')) return handleAdmin(req, res);
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(req, res, 405, 'Method not allowed', 'text/plain; charset=utf-8', PANEL_HEADERS);
   if (PANEL_FILES[url.pathname]) {
     const f = path.join(PANEL_DIR, PANEL_FILES[url.pathname]);

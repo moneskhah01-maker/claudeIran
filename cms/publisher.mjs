@@ -39,13 +39,13 @@ const run = (cmd, args, opts) => new Promise((res, rej) => execFile(cmd, args, {
 
 async function status(obj) { await writeJsonFile(path.join(DATA, 'publisher-status.json'), { at: nowIso(), ...obj }); }
 
-/* ---------- lock (one publisher at a time, stale after 30 minutes) ---------- */
+/* ---------- lock (one publisher at a time; stale after 16 minutes, systemd kills a run at 15) ---------- */
 const LOCK = path.join(DATA, 'publish.lock');
 async function lock() {
   await mkdir(DATA, { recursive: true });
   try { await mkdir(LOCK); return true; }
   catch {
-    try { const s = await stat(LOCK); if (Date.now() - s.mtimeMs > 30 * 60e3) { await rm(LOCK, { recursive: true, force: true }); await mkdir(LOCK); return true; } } catch {}
+    try { const s = await stat(LOCK); if (Date.now() - s.mtimeMs > 16 * 60e3) { await rm(LOCK, { recursive: true, force: true }); await mkdir(LOCK); return true; } } catch {}
     return false;
   }
 }
@@ -62,21 +62,25 @@ async function postsForBuild(extra) {
     let rev = p.liveRev;
     if (extra && extra.post.id === p.id) rev = extra.rev;
     if (!rev) continue;
-    out.push({ post: p, rev, md: await store.readRev(p.id, rev), publishing: !!(extra && extra.post.id === p.id) });
+    const publishing = !!(extra && extra.post.id === p.id);
+    // images: the post being published uses its current images; every other post keeps the copy that went live
+    const img = n => (!publishing && existsSync(store.liveAssetPath(p.id, n))) ? store.liveAssetPath(p.id, n) : store.assetPath(p.id, n);
+    out.push({ post: p, rev, md: await store.readRev(p.id, rev), publishing, img });
   }
   return out;
 }
 
-function stampMarkdown(md, { publishing, kind, verifiedAt, publishedAt }) {
+// Dates always come from the publishing record, never from the draft's frontmatter:
+// date = first publication, updated = last publication (refresh) of the live revision.
+function stampMarkdown(md, { publishing, post }) {
   let s = md.replace(/\r\n/g, '\n');
   const today = tehranDate();
-  if (publishing) {
-    s = s.replace(/^updated:.*$/m, `updated: ${today}`);
-    if (kind !== 'refresh') s = s.replace(/^date:.*$/m, `date: ${today}`);
-  } else if (publishedAt && kind !== 'refresh') {
-    s = s.replace(/^date:.*$/m, `date: ${tehranDate(new Date(publishedAt))}`);
-  }
-  if (verifiedAt) s = s.replace(NOTE_DATE, `$1${jalali(verifiedAt)}$3`);
+  const first = post.publishedAt ? tehranDate(new Date(post.publishedAt)) : today;
+  const lastAt = post.refreshedAt || post.publishedAt;
+  const last = publishing ? today : lastAt ? tehranDate(new Date(lastAt)) : first;
+  s = s.replace(/^date:.*$/m, `date: ${first}`).replace(/^updated:.*$/m, `updated: ${last}`);
+  const verified = publishing ? post.verifiedAt : (post.liveVerifiedAt || post.verifiedAt);
+  if (verified) s = s.replace(NOTE_DATE, `$1${jalali(verified)}$3`);
   return s;
 }
 
@@ -93,12 +97,13 @@ async function buildRelease(srcRoot, posts, expect) {
   }
   await symlink(DEPS, path.join(dir, 'node_modules'), 'dir');
   for (const x of posts) {
-    await writeFile(path.join(dir, 'content', 'blog', `${x.post.slug}.md`), stampMarkdown(x.md, { publishing: x.publishing, kind: x.post.kind, verifiedAt: x.post.verifiedAt, publishedAt: x.post.publishedAt }));
+    await writeFile(path.join(dir, 'content', 'blog', `${x.post.slug}.md`), stampMarkdown(x.md, { publishing: x.publishing, post: x.post }));
     for (const [name, spec] of Object.entries(ASSETS)) {
-      if (!store.hasAsset(x.post.id, name)) continue;
+      const from = x.img(name);
+      if (!existsSync(from)) continue;
       const to = path.join(dir, spec.public(x.post.slug));
       await mkdir(path.dirname(to), { recursive: true });
-      await copyFile(store.assetPath(x.post.id, name), to);
+      await copyFile(from, to);
     }
   }
   const env = { ...process.env, BLOG_STRICT: '1', NODE_ENV: 'production' };
@@ -201,13 +206,37 @@ async function cmdRun({ dry = false } = {}) {
   let build;
   try { build = await buildRelease(await realRoot(), list, { slug: post.slug, kind: post.kind, minPosts: before.length }); }
   catch (e) { return fail(post, e.message); }
+  // the build took a while: publish only if the post is still scheduled at the same revision
+  const still = await store.getPost(post.id);
+  if (!still || still.status !== 'scheduled' || still.rev !== post.rev || still.slot !== post.slot) {
+    await rm(build.dir, { recursive: true, force: true });
+    log('post changed during the build; not published', post.slug);
+    await status({ state: 'skipped', slug: post.slug, reason: 'changed during build' });
+    return;
+  }
   const { rel, prev } = await promote(build);
   if (!(await health(post.slug, ''))) {
     if (prev) await swapTo(path.resolve(BASE, prev));
     return fail(post, 'صفحهٔ زنده پس از انتشار پاسخ نداد؛ نسخهٔ قبلی برگردانده شد');
   }
   const at = nowIso();
-  await store.updatePost(post.id, x => ({ ...x, status: 'published', liveRev: post.rev, publishedAt: x.kind === 'refresh' && x.publishedAt ? x.publishedAt : at, refreshedAt: x.kind === 'refresh' ? at : x.refreshedAt, slot: null, forceNow: false, error: null, history: [...x.history, { at, by: 'publisher', action: 'published', rev: post.rev, release: path.basename(rel) }].slice(-200) }));
+  let recorded = true;
+  await store.updatePost(post.id, x => {
+    if (x.status !== 'scheduled' || x.rev !== post.rev) { recorded = false; return x; }
+    return { ...x, status: 'published', liveRev: post.rev, liveVerifiedAt: x.verifiedAt, publishedAt: x.publishedAt || at, refreshedAt: x.publishedAt ? at : x.refreshedAt, slot: null, forceNow: false, error: null, history: [...x.history, { at, by: 'publisher', action: 'published', rev: post.rev, release: path.basename(rel) }].slice(-200) };
+  });
+  if (!recorded) {
+    if (prev) await swapTo(path.resolve(BASE, prev));
+    log('post changed while going live; previous release restored', post.slug);
+    await status({ state: 'skipped', slug: post.slug, reason: 'changed while going live' });
+    return;
+  }
+  // the images that are now live stay fixed until the next publish of this post
+  for (const name of Object.keys(ASSETS)) {
+    if (!existsSync(store.assetPath(post.id, name))) continue;
+    await mkdir(path.dirname(store.liveAssetPath(post.id, name)), { recursive: true });
+    await copyFile(store.assetPath(post.id, name), store.liveAssetPath(post.id, name));
+  }
   await store.audit({ actor: 'publisher', action: 'post.published', post: post.id, slug: post.slug, release: path.basename(rel) });
   await status({ state: 'published', slug: post.slug, release: path.basename(rel) });
   await prune();
@@ -219,7 +248,6 @@ async function fail(post, reason) {
   await store.updatePost(post.id, x => ({ ...x, status: 'failed', slot: null, forceNow: false, error: String(reason).slice(0, 2000), history: [...x.history, { at: nowIso(), by: 'publisher', action: 'failed', note: String(reason).slice(0, 500), rev: x.rev }].slice(-200) }));
   await store.audit({ actor: 'publisher', action: 'post.failed', post: post.id, slug: post.slug, reason: String(reason).slice(0, 500) });
   await status({ state: 'failed', slug: post.slug, reason: String(reason).slice(0, 500) });
-  process.exitCode = 2;
 }
 
 // The live release's own source tree (the symlink target), used as the base of every build.
@@ -239,7 +267,9 @@ async function cmdRebuild(src) {
 }
 
 const [cmd, ...args] = process.argv.slice(2);
-if (!(await lock())) { log('another publisher is running'); process.exit(0); }
+let locked = await lock();
+for (let i = 0; !locked && cmd === 'rebuild' && i < 120; i++) { await new Promise(r => setTimeout(r, 5000)); locked = await lock(); }
+if (!locked) { log('another publisher is running'); process.exit(cmd === 'rebuild' ? 1 : 0); }
 try {
   if (cmd === 'run') await cmdRun();
   else if (cmd === 'check') await cmdRun({ dry: true });
