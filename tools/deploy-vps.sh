@@ -65,6 +65,8 @@ if ! cmp -s "$IN/package-lock.json" "$BASE/deps/package-lock.json" || [ ! -d "$B
   rm -rf "$BASE/deps.new" "$BASE/deps/node_modules.old"
   chown -R claudeiran:claudeiran "$BASE/deps"
 fi
+# the publisher imports the panel's modules, so the incoming tree needs the shared node_modules too
+ln -sfn "$BASE/deps/node_modules" "$IN/node_modules"
 systemd-run --wait --pipe --collect --quiet -p User=claudeiran -p Group=claudeiran -p EnvironmentFile=/etc/claudeiran.env   -p WorkingDirectory=$BASE -p Nice=10 -p MemoryMax=1500M -p TimeoutStartSec=15min   /usr/local/bin/node "$IN/cms/publisher.mjs" rebuild --src "$IN"
 rm -rf "$IN"
 systemctl restart claudeiran
