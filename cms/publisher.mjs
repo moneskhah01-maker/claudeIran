@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { createStore, ASSETS } from './store.mjs';
 import { lintPost, livePosts } from './lint.mjs';
 import { verifyProblem } from './rules.mjs';
+import { applyBacklinks } from './backlinks.mjs';
 import { nowIso, tehranDate, jalali, writeJsonFile } from './util.mjs';
 
 const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -113,6 +114,13 @@ async function buildInto(dir, id, srcRoot, posts, expect) {
     }
   }
   // builds never see secrets: only a plain environment is passed to build scripts, vite and its plugins
+  // back-links to every CMS article that is live in this build (only in the build copy)
+  const blogDir = path.join(dir, 'content', 'blog');
+  const mdBySlug = new Map();
+  for (const f of (await readdir(blogDir)).filter(f => f.endsWith('.md') && !f.startsWith('_'))) mdBySlug.set(f.slice(0, -3), await readFile(path.join(blogDir, f), 'utf8'));
+  const changed = applyBacklinks(mdBySlug, posts.filter(x => (x.post.backlinksFrom || []).length).map(x => ({ slug: x.post.slug, title: x.post.title, from: x.post.backlinksFrom })));
+  for (const [slug, md] of changed) await writeFile(path.join(blogDir, `${slug}.md`), md);
+  if (changed.size) log('back-links added in', [...changed.keys()].join(', '));
   const env = { PATH: process.env.PATH, HOME: process.env.HOME || BASE, LANG: process.env.LANG || 'C.UTF-8', TZ: process.env.TZ || 'Asia/Tehran', BLOG_STRICT: '1', NODE_ENV: 'production' };
   try {
     await run(process.execPath, ['tools/build-blog.mjs'], { cwd: dir, env });

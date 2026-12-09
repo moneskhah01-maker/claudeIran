@@ -672,7 +672,9 @@ export function createCms({ root, dataDir, adminHost, send }) {
       });
       if (imagesChanged && !created) await store.updatePost(post.id, x => ({ ...x, ...imageChangePatch(x, by) }));
       const full = Object.keys(ASSETS).every(n => store.hasAsset(post.id, n));
-      post = await store.updatePost(post.id, x => ({ ...x, verifiedAt: verifiedAt || x.verifiedAt, evidence: b.evidence ? String(b.evidence).slice(0, 8000) : x.evidence, bv: Number(b.bv) || x.bv, ...(Object.keys(assets).length && full ? { coverStale: false, coverTitle: `${x.title}|${parsed.cluster}` } : {}) }));
+      // which older articles should link to this one once it is live (applied by the publisher)
+      const backlinksFrom = Array.isArray(b.backlinksFrom) ? [...new Set(b.backlinksFrom.map(String).filter(s => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s) && s.length <= 80 && s !== parsed.slug))].slice(0, 6) : null;
+      post = await store.updatePost(post.id, x => ({ ...x, ...(backlinksFrom ? { backlinksFrom } : {}), verifiedAt: verifiedAt || x.verifiedAt, evidence: b.evidence ? String(b.evidence).slice(0, 8000) : x.evidence, bv: Number(b.bv) || x.bv, ...(Object.keys(assets).length && full ? { coverStale: false, coverTitle: `${x.title}|${parsed.cluster}` } : {}) }));
       const l = await lint(post, await currentMd(post));
       const lastHuman = [...(post.history || [])].reverse().find(hh => String(hh.by).startsWith('user:'));
       const rejectedAsIs = post.status === 'draft' && lastHuman?.action === 'reject' && sameText;
