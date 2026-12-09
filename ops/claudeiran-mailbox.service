@@ -1,0 +1,16 @@
+[Unit]
+Description=claudeiran.com re-verification mailbox (GitHub) sync
+After=network-online.target claudeiran.service
+
+[Service]
+Type=oneshot
+User=claudeiran
+Group=claudeiran
+EnvironmentFile=/etc/claudeiran.env
+ExecStart=/usr/local/bin/node /opt/claudeiran/current/cms/mailbox.mjs
+TimeoutStartSec=5min
+Nice=10
+ProtectSystem=full
+ReadWritePaths=/var/lib/claudeiran
+NoNewPrivileges=true
+PrivateTmp=true
