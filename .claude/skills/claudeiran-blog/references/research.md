@@ -15,7 +15,9 @@ are excluded intents.
 
 ## 1. Google Search Console (strongest signal: our own queries)
 
-Use Claude in Chrome (the owner's signed-in Chrome). Open
+Use Claude in Chrome (the owner's signed-in Chrome). The property belongs to `moneskhah01@gmail.com`,
+which is the SECOND signed-in Google account in that Chrome (the default account has no access): use the
+`https://search.google.com/u/1/search-console/...` form of the URL below. Open
 `https://search.google.com/search-console/performance/search-analytics?resource_id=sc-domain:claudeiran.com&num_of_days=28`
 (if that property does not exist, use `resource_id=https%3A%2F%2Fclaudeiran.com%2F`). Read the Queries
 and Pages tables with get_page_text. Look for:
