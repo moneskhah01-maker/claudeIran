@@ -632,11 +632,13 @@ export function createCms({ root, dataDir, adminHost, send }) {
     // the re-verification agent: posts going live in the next ?days (default 14) whose facts need a fresh check
     if (p === '/queue' && req.method === 'GET') {
       await agentToken(req, 'autopilot');
-      const days = Math.min(Math.max(Number(url.searchParams.get('days')) || 14, 1), 60);
+      const days = Math.min(Math.max(Number(url.searchParams.get('days')) || 14, 1), 400);
+      // ?text=0: the whole calendar without article text (the content engine's duplicate-topic check)
+      const withText = url.searchParams.get('text') !== '0';
       const until = Date.now() + days * 86400e3;
       const list = (await store.listPosts()).filter(x => ['scheduled', 'approved'].includes(x.status) && x.kind !== 'refresh' && (!x.slot || +new Date(x.slot) <= until)).sort((a, b) => String(a.slot || '9').localeCompare(String(b.slot || '9')));
       const out = [];
-      for (const x of list) out.push({ slug: x.slug, status: x.status, slot: x.slot || null, verifiedAt: x.verifiedAt || null, rev: x.rev, error: x.error || null, markdown: await store.readRev(x.id, x.rev) });
+      for (const x of list) out.push({ slug: x.slug, title: x.title, primary: x.primary || '', status: x.status, slot: x.slot || null, verifiedAt: x.verifiedAt || null, rev: x.rev, error: x.error || null, ...(withText ? { markdown: await store.readRev(x.id, x.rev) } : {}) });
       return send(req, res, 200, { now: nowIso(), days, posts: out });
     }
     throw err(404, 'not found');

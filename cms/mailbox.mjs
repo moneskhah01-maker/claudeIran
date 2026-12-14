@@ -3,6 +3,7 @@
 //
 //   outbox/queue.json   written here: the posts going live in the next 14 days, with their text
 //                       (rewritten only when the queue changed, so an idle hour makes no commit)
+//   outbox/calendar.json written here: every queued post (slug, title, primary keyword, slot) and the live slugs
 //   inbox/*.json        written by the cloud agent: { markdown, verifiedAt, slot, factCheck }
 //   done/*.json         an inbox file after it was sent to the panel, with the panel's answer
 //   models.json         written by the cloud agent: retired model IDs (copied to <CMS_DATA>/models.json)
@@ -115,6 +116,12 @@ try {
     const { now, ...rest } = q.body;
     await writeIfChanged(outFile, stable({ generatedAt: new Date().toISOString(), ...rest }));
   }
+
+  // 2b. the whole calendar without text (slugs, titles, primary keywords, slots) for the content engine
+  const cal = await api('/queue?days=400&text=0');
+  if (cal.status !== 200) throw new Error(`calendar: HTTP ${cal.status}`);
+  const live = (await readdir(path.join(process.env.SITE_ROOT || '/opt/claudeiran/current', 'content', 'blog')).catch(() => [])).filter(f => f.endsWith('.md') && !f.startsWith('_')).map(f => f.slice(0, -3)).sort();
+  await writeIfChanged(path.join(REPO, 'outbox', 'calendar.json'), stable({ posts: cal.body.posts, live }));
 
   // 3. health -> alerts, plus the daily heartbeat
   const problems = await healthProblems({ store: createStore(DATA), dataDir: DATA, checkMailbox: false });
