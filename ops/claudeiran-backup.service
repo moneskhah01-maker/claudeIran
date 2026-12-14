@@ -1,0 +1,18 @@
+# Nightly encrypted backup of /var/lib/claudeiran (cms/backup.mjs). Started by claudeiran-backup.timer.
+[Unit]
+Description=claudeiran.com nightly encrypted backup
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=claudeiran
+Group=claudeiran
+EnvironmentFile=/etc/claudeiran.env
+ExecStart=/usr/local/bin/node /opt/claudeiran/current/cms/backup.mjs
+TimeoutStartSec=20min
+Nice=15
+IOSchedulingClass=idle
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/var/lib/claudeiran /var/lib/claudeiran-backups

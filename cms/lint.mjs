@@ -16,8 +16,22 @@ export function livePosts(root) {
   });
 }
 
-export function modelRules(root) {
-  try { return JSON.parse(readFileSync(path.join(root, 'cms', 'models.json'), 'utf8')); } catch { return { retired: [] }; }
+// Retired model IDs: the release's cms/models.json plus the fresher copy the cloud re-verification task
+// delivers through the mailbox (<CMS_DATA>/models.json). Retirement only ever grows, so both lists are merged.
+const MODEL_ID = /^claude-[a-z0-9.-]{2,60}$/;
+export function validModels(j) {
+  if (!j || typeof j !== 'object') return null;
+  const retired = Array.isArray(j.retired) ? j.retired.filter(x => typeof x === 'string' && MODEL_ID.test(x)) : [];
+  const retiring = Array.isArray(j.retiring) ? j.retiring.filter(x => x && MODEL_ID.test(String(x.id)) && /^\d{4}-\d{2}-\d{2}$/.test(String(x.on)) && Number.isFinite(+new Date(x.on))).map(x => ({ id: String(x.id), on: String(x.on) })) : [];
+  return { retired: retired.slice(0, 300), retiring: retiring.slice(0, 300) };
+}
+export function modelRules(root, dataDir = process.env.CMS_DATA) {
+  const read = f => { try { return validModels(JSON.parse(readFileSync(f, 'utf8'))); } catch { return null; } };
+  const lists = [read(path.join(root, 'cms', 'models.json')), dataDir ? read(path.join(dataDir, 'models.json')) : null].filter(Boolean);
+  const retired = [...new Set(lists.flatMap(l => l.retired))];
+  const seen = new Map();
+  for (const r of lists.flatMap(l => l.retiring)) if (!seen.has(r.id) || r.on < seen.get(r.id).on) seen.set(r.id, r);
+  return { retired, retiring: [...seen.values()] };
 }
 
 const len = s => [...String(s ?? '')].length;
@@ -105,6 +119,8 @@ export function lintPost(md, ctx) {
   // retired model IDs (cms/models.json, kept up to date by the content engine)
   const rules = modelRules(ctx.root);
   for (const id of rules.retired || []) if (src.body.includes(id)) fails.push(`شناسهٔ مدل بازنشسته در متن: ${id}`);
+  const goesLive = ctx.slot ? +new Date(ctx.slot) : Date.now();
+  for (const r of rules.retiring || []) if (src.body.includes(r.id) && goesLive >= +new Date(`${r.on}T00:00:00Z`)) fails.push(`شناسهٔ مدلی که تا روز انتشار بازنشسته می‌شود (${r.on}): ${r.id}`);
 
   // images
   if (ctx.hasAsset) for (const n of ['cover.webp', 'cover-800.webp', 'og.jpg']) if (!ctx.hasAsset(n)) fails.push(`تصویر ${n} بارگذاری نشده است`);

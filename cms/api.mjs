@@ -7,6 +7,7 @@ import { randomBytes } from 'node:crypto';
 import { createStore, ASSETS, checkAsset } from './store.mjs';
 import { hashPassword, verifyPassword, newTotpSecret, checkTotp, otpauthUri, seal, unseal, newRecoveryCodes, hashCode, newToken, tokenHash, limiter, PASSWORD_MIN } from './auth.mjs';
 import { can, canEdit, allowed, isAuthor, ROLES, isSlot, nextSlots, cadenceProblem, verifyProblem, SLOT_DAYS } from './rules.mjs';
+import { healthProblems } from './health.mjs';
 import { lintPost, livePosts } from './lint.mjs';
 import { sha256, nowIso, newId, withLock } from './util.mjs';
 import { splitFaq, renderBody, parseText } from '../tools/lib/blog-core.mjs';
@@ -501,7 +502,7 @@ export function createCms({ root, dataDir, adminHost, send }) {
     }
     if (m === 'GET' && p === '/status') {
       let last = null; try { last = JSON.parse(await readFile(path.join(dataDir, 'publisher-status.json'), 'utf8')); } catch {}
-      return json(200, { publisher: last });
+      return json(200, { publisher: last, problems: await healthProblems({ store, dataDir }) });
     }
 
     /* owner only */

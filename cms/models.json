@@ -1,0 +1,19 @@
+{
+  "updatedAt": "2026-12-14",
+  "source": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+  "note": "API model IDs that no longer answer (retired) or stop answering on a date (retiring). A post that names one fails the gates on its publish day. The cloud re-verification task sends a fresher copy through the mailbox (models.json at the mailbox root); the panel uses the union of both lists.",
+  "retired": [
+    "claude-3-haiku-20240307",
+    "claude-3-5-haiku-20241022",
+    "claude-3-7-sonnet-20250219",
+    "claude-sonnet-4-20250514",
+    "claude-opus-4-20250514",
+    "claude-opus-4-1-20250805",
+    "claude-sonnet-4-5-20250929",
+    "claude-sonnet-4-5"
+  ],
+  "retiring": [
+    { "id": "claude-opus-4-5-20251101", "on": "2027-01-22" },
+    { "id": "claude-opus-4-5", "on": "2027-01-22" }
+  ]
+}

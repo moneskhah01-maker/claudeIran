@@ -156,7 +156,7 @@ async function dashboard() {
   const next = cal.scheduled.sort((a, b) => a.slot.localeCompare(b.slot))[0];
   return h('div', {},
     h('h1', { class: 'page' }, 'نمای کلی', cal.settings.paused ? h('span', { class: 'pill failed' }, 'صف متوقف است') : null),
-    cal.buffer < 4 ? h('div', { class: 'msg err' }, `فقط ${fa(cal.buffer)} مقالهٔ تأییدشده در صف است؛ کمتر از ۴ مقاله یعنی کمتر از دو هفته انتشار.`) : null,
+    (st.problems || []).length ? h('div', { class: 'msg err', role: 'alert' }, h('b', {}, 'هشدارهای باز'), h('ul', {}, st.problems.map(x => h('li', {}, x.text)))) : null,
     h('div', { class: 'grid g3' },
       h('div', { class: 'card stat' }, h('b', {}, fa(cal.buffer)), h('span', {}, 'مقالهٔ آماده (تأییدشده یا زمان‌بندی‌شده)')),
       h('div', { class: 'card stat' }, h('b', {}, fa(by('review'))), h('span', {}, 'در انتظار بازبینی')),
