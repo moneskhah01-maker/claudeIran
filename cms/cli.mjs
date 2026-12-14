@@ -7,7 +7,8 @@
 //       plan.json: [{ "slug": "...", "slot": "ISO" }, ...]. The slots must be exactly the slots the scheduled
 //       new posts hold now (a permutation), so cadence and the Sat/Wed 11:30 rule stay as they were. Without
 //       --apply it only prints the checks. Links to queued posts must point to posts that go live earlier,
-//       and no post may name a model ID that retires by its new slot.
+//       and no post may name a model ID that retires by its new slot. With --free the target slots only have
+//       to be canonical Sat/Wed 11:30 slots, unique and 24 h apart from each other and the other posts.
 // It reads CMS_DATA and ADMIN_HOST from the environment (/etc/claudeiran.env).
 import { randomBytes } from 'node:crypto';
 import { createStore } from './store.mjs';
@@ -61,7 +62,14 @@ if (cmd === 'owner-invite') {
   const norm = s => new Date(s).toISOString();
   const have = posts.map(p => norm(p.slot)).sort();
   const want = plan.map(x => norm(x.slot)).sort();
-  if (JSON.stringify(have) !== JSON.stringify(want)) problems.push('the plan slots are not exactly the current slots of the scheduled new posts');
+  const free = rest.includes('--free');
+  if (!free && JSON.stringify(have) !== JSON.stringify(want)) problems.push('the plan slots are not exactly the current slots of the scheduled new posts (use --free to move into empty slots)');
+  if (free) {
+    const { isSlot } = await import('./rules.mjs');
+    if (new Set(want).size !== want.length) problems.push('two posts on one slot');
+    for (const w of want) if (!isSlot('new', w)) problems.push(`${w.slice(0, 10)} is not a Saturday/Wednesday 11:30 slot`);
+    for (let i = 1; i < want.length; i++) if (+new Date(want[i]) - +new Date(want[i - 1]) < 86400e3) problems.push(`slots less than 24 h apart: ${want[i - 1].slice(0, 10)}, ${want[i].slice(0, 10)}`);
+  }
   if (new Set(plan.map(x => x.slug)).size !== plan.length || plan.length !== posts.length) problems.push('every scheduled post must appear exactly once');
   for (const x of plan) if (!bySlug.has(x.slug)) problems.push(`not a scheduled post: ${x.slug}`);
   const newSlot = new Map(plan.map(x => [x.slug, +new Date(x.slot)]));

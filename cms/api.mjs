@@ -147,7 +147,8 @@ export function createCms({ root, dataDir, adminHost, send }) {
       if (posts.some(x => x.id !== p.id && x.status === 'scheduled' && x.kind !== 'refresh' && +new Date(x.slot) === +slot)) return 'این نوبت پر است';
       const settingsNow = await store.settings.read();
       const since = settingsNow.cadenceSince || CADENCE_SINCE;
-      const times = [...posts.filter(x => x.id !== p.id && x.status === 'scheduled' && x.kind !== 'refresh').map(x => x.slot), ...posts.filter(x => x.id !== p.id && x.publishedAt && x.author !== 'git' && x.publishedAt.slice(0, 10) >= since).map(x => x.publishedAt), ...getLive().filter(x => (x.fm?.date || '') >= since && !posts.some(c => c.slug === x.slug && c.liveRev)).map(x => `${x.fm?.date}T08:00:00Z`)];
+      const times = [...posts.filter(x => x.id !== p.id && x.status === 'scheduled' && x.kind !== 'refresh').map(x => x.slot), ...posts.filter(x => x.id !== p.id && x.publishedAt && x.author !== 'git' && x.publishedAt.slice(0, 10) >= since).map(x => new Date(Math.floor(+new Date(x.publishedAt) / 60000) * 60000).toISOString()), ...getLive().filter(x => (x.fm?.date || '') >= since && !posts.some(c => c.slug === x.slug && c.liveRev)).map(x => `${x.fm?.date}T08:00:00Z`)];
+      // a post that went live seconds after its slot (the publisher runs every 5 minutes) counts at the minute, so a slot exactly 7 days later stays valid
       return cadenceProblem(slot.toISOString(), times);
     }
     if (posts.filter(x => x.id !== p.id && x.status === 'scheduled' && x.kind === 'refresh' && +new Date(x.slot) === +slot).length >= 2) return 'در هر دوشنبه حداکثر دو به‌روزرسانی';

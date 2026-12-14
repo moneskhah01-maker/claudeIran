@@ -1,0 +1,82 @@
+[
+ {
+  "slug": "claude-prompt-caching",
+  "slot": "2026-12-16T08:00:00.000Z"
+ },
+ {
+  "slug": "claude-ai",
+  "slot": "2026-12-19T08:00:00.000Z"
+ },
+ {
+  "slug": "anthropic-console",
+  "slot": "2026-12-23T08:00:00.000Z"
+ },
+ {
+  "slug": "claude-code-vscode",
+  "slot": "2026-12-26T08:00:00.000Z"
+ },
+ {
+  "slug": "claude-api-vs-subscription",
+  "slot": "2026-12-30T08:00:00.000Z"
+ },
+ {
+  "slug": "claude-code-commands",
+  "slot": "2027-01-02T08:00:00.000Z"
+ },
+ {
+  "slug": "claude-extended-thinking",
+  "slot": "2027-01-06T08:00:00.000Z"
+ },
+ {
+  "slug": "claude-agent-sdk",
+  "slot": "2027-01-09T08:00:00.000Z"
+ },
+ {
+  "slug": "claude-api-pdf",
+  "slot": "2027-01-13T08:00:00.000Z"
+ },
+ {
+  "slug": "claude-code-subagents",
+  "slot": "2027-01-16T08:00:00.000Z"
+ },
+ {
+  "slug": "claude-api-privacy",
+  "slot": "2027-01-20T08:00:00.000Z"
+ },
+ {
+  "slug": "claude-code-hooks",
+  "slot": "2027-01-23T08:00:00.000Z"
+ },
+ {
+  "slug": "claude-telegram-bot",
+  "slot": "2027-01-27T08:00:00.000Z"
+ },
+ {
+  "slug": "rag-claude",
+  "slot": "2027-01-30T08:00:00.000Z"
+ },
+ {
+  "slug": "claude-structured-outputs",
+  "slot": "2027-02-03T08:00:00.000Z"
+ },
+ {
+  "slug": "claude-vs-gemini",
+  "slot": "2027-02-06T08:00:00.000Z"
+ },
+ {
+  "slug": "claude-batch-api",
+  "slot": "2027-02-10T08:00:00.000Z"
+ },
+ {
+  "slug": "prompt-injection",
+  "slot": "2027-02-13T08:00:00.000Z"
+ },
+ {
+  "slug": "claude-api-streaming",
+  "slot": "2027-02-17T08:00:00.000Z"
+ },
+ {
+  "slug": "claude-api-web-search",
+  "slot": "2027-02-20T08:00:00.000Z"
+ }
+]
